@@ -1,5 +1,13 @@
 (function () {
   var SRC = document.currentScript ? document.currentScript.textContent : "";
+  // Ältere Safari-Versionen (vor iOS 14.5) ignorieren gap in Flex-Layouts: messen und dann auf Außenabstände ausweichen.
+  (function () {
+    var d = document.createElement("div"), ok = false;
+    d.style.display = "flex"; d.style.flexDirection = "column"; d.style.rowGap = "1px"; d.style.position = "absolute";
+    d.appendChild(document.createElement("div")); d.appendChild(document.createElement("div"));
+    try { document.body.appendChild(d); ok = d.scrollHeight === 1; document.body.removeChild(d); } catch (e) {}
+    if (!ok) document.documentElement.className += " no-flexgap";
+  })();
   var KEY = "dart-turnier-v1", ME_KEY = "dart-turnier-ich";
   var ARTIFACT_URL = "https://claude.ai/artifact/4faMWk2BiWjz4nBSj8CyEi";
   // QR-Code für ARTIFACT_URL, vorab erzeugt (Fehlerkorrektur M), damit er ohne externe Bibliothek funktioniert

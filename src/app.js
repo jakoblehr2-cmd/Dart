@@ -286,7 +286,7 @@
     var fin = T.final;
     var h = '<header class="head"><div class="board">' + mini() + '<div><div class="eyebrow">' + esc(S.mode) + " · First to " + S.firstTo + legWord(S.firstTo) +
       "</div><h1>" + esc(S.name || "Dart-Turnier") + '</h1><div class="meta">' + S.players.length + " Spieler · " + done + " von " + real.length + " Spielen gespielt</div></div></div>";
-    h += '<div class="actions">' + (role === "org" ? homeBtn() : "") + '<button class="btn" id="qr">QR-Code</button>' + (role !== "org" ? "" : S.confirm
+    h += '<div class="actions">' + (role === "org" ? homeBtn() : "") + (window.claude ? '<button class="btn" id="qr">QR-Code</button>' : "") + (role !== "org" ? "" : S.confirm
       ? '<div class="confirm"><span>Alle Ergebnisse löschen?</span><button class="btn danger" id="reset-yes">Ja, neues Turnier</button><button class="btn" id="redraw">Gleiche Spieler neu auslosen</button><button class="btn" id="reset-no">Abbrechen</button></div>'
       : '<button class="btn" id="reset">Neues Turnier</button>') + "</div></header>";
     h += '<div class="status" id="status">' + (role === "org" ? statusHtml() : "Live-Ansicht · aktualisiert sich automatisch") + "</div>";

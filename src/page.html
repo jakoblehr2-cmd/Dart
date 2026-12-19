@@ -95,6 +95,11 @@ select, .txt { border: 1px solid var(--line); background: var(--bg); border-radi
 .table .open td { color: var(--muted); }
 .table .live-row .pl { color: var(--muted); }
 .table .still { font-size: 12px; color: var(--green); font-weight: 600; margin-left: 6px; white-space: nowrap; }
+.minis { margin-top: 12px; font-size: 12px; color: var(--muted); line-height: 1.5; }
+.minis > div { display: flex; gap: 8px; }
+.minis > div > span { flex: 0 0 110px; }
+.minis b { color: var(--ink); font-weight: 600; }
+.minis .eyebrow { display: block; margin-bottom: 2px; }
 
 /* Match-Karte */
 .match { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; position: relative; }
@@ -267,6 +272,7 @@ select, .txt { border: 1px solid var(--line); background: var(--bg); border-radi
 /* Ältere Safari-Versionen (vor iOS 14.5) kennen gap in Flex-Layouts nicht; app.js setzt dann .no-flexgap */
 .no-flexgap .wrap > * + * { margin-top: 24px; }
 .no-flexgap .head > * { margin-right: 24px; margin-bottom: 12px; }
+.no-flexgap .minis > div > * + * { margin-left: 8px; }
 .no-flexgap .head .board > * + * { margin-left: 12px; }
 .no-flexgap .actions > * { margin-right: 8px; margin-bottom: 8px; }
 .no-flexgap .panel > * + * { margin-top: 20px; }

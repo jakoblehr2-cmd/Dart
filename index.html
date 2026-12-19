@@ -112,6 +112,7 @@ select, .txt { border: 1px solid var(--line); background: var(--bg); border-radi
 .minis > div > span { flex: 0 0 110px; }
 .minis b { color: var(--ink); font-weight: 600; }
 .minis .eyebrow { display: block; margin-bottom: 2px; }
+.minis .fact { margin: 8px 0 0; font-style: italic; }
 
 /* Match-Karte */
 .match { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; position: relative; }
@@ -684,29 +685,85 @@ select, .txt { border: 1px solid var(--line); background: var(--bg); border-radi
     }).join("");
   }
 
-  // Kleine Bestenliste aus dem Punktezähler: meiste 20er, bester Schnitt, höchste Aufnahme
-  function statsHtml(T) {
+  // Kleine Bestenliste aus dem Punktezähler plus ab und zu ein lustiger Fakt
+  var SUM = ["pts", "visits", "n20", "t20", "bull", "miss", "busts", "n180", "tons", "n26"];
+  function totals(T) {
     var tot = {}, any = false;
     T.all.forEach(function (m) {
       var e = S.stats && S.stats[m.id];
       if (!e || e.a !== m.a || e.b !== m.b) return;
       [m.a, m.b].forEach(function (p, i) {
         var s = e.s[i]; if (!s || !s.visits) return;
-        var t = tot[p] = tot[p] || { pts: 0, visits: 0, n20: 0, hi: 0 };
-        t.pts += s.pts; t.visits += s.visits; t.n20 += s.n20 || 0; t.hi = Math.max(t.hi, s.hi || 0); any = true;
+        var t = tot[p] = tot[p] || { hi: 0, co: 0, leg: 0 };
+        SUM.forEach(function (k) { t[k] = (t[k] || 0) + (s[k] || 0); });
+        t.hi = Math.max(t.hi, s.hi || 0); t.co = Math.max(t.co, s.co || 0);
+        if (s.leg && (!t.leg || s.leg < t.leg)) t.leg = s.leg;
+        any = true;
       });
     });
-    if (!any) return "";
-    function top(val, fmt) {
-      return Object.keys(tot).map(function (p) { return { p: +p, v: val(tot[p]) }; })
-        .filter(function (x) { return x.v > 0; }).sort(function (x, y) { return y.v - x.v; }).slice(0, 3)
-        .map(function (x, i) { return (i ? "" : "<b>") + esc(nameOf(x.p)) + " " + fmt(x.v) + (i ? "" : "</b>"); }).join(" · ") || "–";
+    return any ? tot : null;
+  }
+  // Nur wer etwas hat, was sonst keiner hat (oder klar vorne liegt), bekommt einen Fakt.
+  function funFacts(T, tot) {
+    var f = [];
+    function solo(key, min, text) {
+      if (!tot) return;
+      var xs = Object.keys(tot).map(function (p) { return { p: +p, v: tot[p][key] || 0 }; }).filter(function (x) { return x.v > 0; })
+        .sort(function (a, b) { return b.v - a.v; });
+      if (!xs.length || xs[0].v < min || (xs[1] && xs[1].v === xs[0].v)) return;
+      if (min <= 1 && xs.length > 1) return; // „als Einziger“-Fakten nur, wenn es wirklich nur einer hat
+      f.push(text(esc(nameOf(xs[0].p)), xs[0].v));
     }
-    var one = function (v) { return String(v); };
-    return '<div class="minis"><span class="eyebrow">Statistik aus dem Zähler</span>' +
-      "<div><span>Meiste 20er</span><span>" + top(function (t) { return t.n20; }, one) + "</span></div>" +
-      "<div><span>Bester Schnitt</span><span>" + top(function (t) { return t.visits >= 3 ? t.pts / t.visits : 0; }, function (v) { return v.toFixed(1).replace(".", ","); }) + "</span></div>" +
-      "<div><span>Höchste Aufnahme</span><span>" + top(function (t) { return t.hi; }, one) + "</span></div></div>";
+    solo("n180", 1, function (n, v) { return n + " hat " + (v > 1 ? v + "× " : "") + "die 180 geworfen. Sonst noch keiner!"; });
+    solo("bull", 1, function (n, v) { return "Das Bull hat bisher nur " + n + " getroffen" + (v > 1 ? ", sogar " + v + "×" : "") + "."; });
+    solo("t20", 1, function (n, v) { return "Triple 20? Hat bisher nur " + n + " geschafft" + (v > 1 ? " (" + v + "×)" : "") + "."; });
+    solo("tons", 1, function (n) { return "100 oder mehr in einer Aufnahme? Hat bisher nur " + n + " geschafft."; });
+    solo("n26", 2, function (n, v) { return n + " hat schon " + v + "× genau 26 geworfen. Der Klassiker!"; });
+    solo("busts", 3, function (n, v) { return n + " hat sich schon " + v + "× überworfen. Kopfrechnen üben!"; });
+    solo("miss", 6, function (n, v) { return n + " hat " + v + "× die Scheibe verfehlt. Die Wand freut sich."; });
+    if (tot) {
+      var co = Object.keys(tot).map(function (p) { return { p: +p, v: tot[p].co }; }).sort(function (a, b) { return b.v - a.v; });
+      if (co[0] && co[0].v >= 60 && !(co[1] && co[1].v === co[0].v)) f.push("Höchstes Finish: " + esc(nameOf(co[0].p)) + " mit " + co[0].v + ".");
+      var lg = Object.keys(tot).map(function (p) { return { p: +p, v: tot[p].leg }; }).filter(function (x) { return x.v; }).sort(function (a, b) { return a.v - b.v; });
+      if (lg[0] && !(lg[1] && lg[1].v === lg[0].v)) f.push("Schnellstes Leg: " + esc(nameOf(lg[0].p)) + " mit " + lg[0].v + " Darts.");
+    }
+    // Aus dem Turnierbaum: Freilose und weiße Weste
+    var byes = {}, rec = {};
+    T.all.forEach(function (m) {
+      if (m.bye && m.winner !== BYE && m.winner !== TBD) byes[m.winner] = (byes[m.winner] || 0) + 1;
+      if (!m.bye && m.res && m.winner !== TBD) {
+        [["a", "la"], ["b", "lb"]].forEach(function (x, i) {
+          var p = m[x[0]], o = i ? m.res.la : m.res.lb, r = rec[p] = rec[p] || { w: 0, lost: 0, legsLost: 0 };
+          if (m.winner === p) r.w++; else r.lost++;
+          if (o != null) r.legsLost += o;
+        });
+      }
+    });
+    var bk = Object.keys(byes);
+    if (bk.length === 1) f.push(esc(nameOf(+bk[0])) + " kam per Freilos weiter. Glück gehört dazu!");
+    var clean = Object.keys(rec).filter(function (p) { return rec[p].w >= 2 && !rec[p].lost && !rec[p].legsLost; });
+    if (clean.length === 1) f.push(esc(nameOf(+clean[0])) + " hat noch kein einziges Leg abgegeben.");
+    return f;
+  }
+  function statsHtml(T) {
+    var tot = totals(T), facts = funFacts(T, tot);
+    if (!tot && !facts.length) return "";
+    var h = '<div class="minis">';
+    if (tot) {
+      var top = function (val, fmt) {
+        return Object.keys(tot).map(function (p) { return { p: +p, v: val(tot[p]) }; })
+          .filter(function (x) { return x.v > 0; }).sort(function (x, y) { return y.v - x.v; }).slice(0, 3)
+          .map(function (x, i) { return (i ? "" : "<b>") + esc(nameOf(x.p)) + " " + fmt(x.v) + (i ? "" : "</b>"); }).join(" · ") || "–";
+      };
+      var one = function (v) { return String(v); };
+      h += '<span class="eyebrow">Statistik aus dem Zähler</span>' +
+        "<div><span>Meiste 20er</span><span>" + top(function (t) { return t.n20; }, one) + "</span></div>" +
+        "<div><span>Bester Schnitt</span><span>" + top(function (t) { return t.visits >= 3 ? t.pts / t.visits : 0; }, function (v) { return v.toFixed(1).replace(".", ","); }) + "</span></div>" +
+        "<div><span>Höchste Aufnahme</span><span>" + top(function (t) { return t.hi; }, one) + "</span></div>";
+    }
+    // Immer nur ein Fakt, der alle 20 Sekunden beim nächsten Neuzeichnen wechselt
+    if (facts.length) h += '<p class="fact">💡 ' + facts[Math.floor(Date.now() / 20000) % facts.length] + "</p>";
+    return h + "</div>";
   }
 
   // ---------- Spielreihenfolge ----------
@@ -886,11 +943,27 @@ select, .txt { border: 1px solid var(--line); background: var(--bg); border-radi
     var L = cur(), t = L.turn, sum = visitSum(L), who = L.names[t];
     if (!L.darts.length) snapshot(L);
     L.stats[t].visits++;
+    var st = L.stats[t];
+    function inc(k) { st[k] = (st[k] || 0) + 1; }
     L.darts.forEach(function (d) {
-      if (d.n === 20) L.stats[t].n20 = (L.stats[t].n20 || 0) + 1;
-      if (d.n === 20 && d.m === 3) L.stats[t].t20 = (L.stats[t].t20 || 0) + 1;
+      if (d.n === 20) inc("n20");
+      if (d.n === 20 && d.m === 3) inc("t20");
+      if (d.n === 25 && d.m === 2) inc("bull");
+      if (d.n === 0) inc("miss");
     });
-    if (!bust && sum > (L.stats[t].hi || 0)) L.stats[t].hi = sum;
+    L.ld = L.ld || [0, 0]; L.ld[t] += L.darts.length;
+    if (bust) inc("busts");
+    else {
+      if (sum > (st.hi || 0)) st.hi = sum;
+      if (sum === 180) inc("n180");
+      if (sum >= 100) inc("tons");
+      if (sum === 26) inc("n26");
+      if (L.rest[t] - sum === 0) {
+        if (sum > (st.co || 0)) st.co = sum;
+        if (!st.leg || L.ld[t] < st.leg) st.leg = L.ld[t];
+        L.ld = [0, 0];
+      }
+    }
     var lbl = L.darts.map(dLabel).join(" ");
     if (bust) {
       L.last[t] = "Bust (" + lbl + ")";

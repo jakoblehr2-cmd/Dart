@@ -67,10 +67,24 @@ button { cursor: pointer; }
 .quick button[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
 .names { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); grid-gap: 8px; gap: 8px; }
 .names .nm { display: flex; align-items: center; gap: 8px; border: 1px solid var(--line); border-radius: 8px; padding: 0 0 0 10px; background: var(--bg); }
-.names .nm span { font-family: var(--font-display); color: var(--muted); width: 1.6em; font-variant-numeric: tabular-nums; }
+.names .nm > span { font-family: var(--font-display); color: var(--muted); width: 1.6em; font-variant-numeric: tabular-nums; }
 .names input { border: 0; background: transparent; padding: 10px 10px 10px 0; width: 100%; min-width: 0; }
 .names input:focus { outline: none; }
 .names .nm:focus-within { border-color: var(--red); }
+.cam { position: relative; flex: none; width: 38px; height: 38px; margin: 3px; border-radius: 50%; overflow: hidden; display: flex; align-items: center; justify-content: center;
+  background: var(--surface); border: 1px dashed var(--line); color: var(--muted); cursor: pointer; }
+.cam svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round; }
+.cam img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.cam:has(img) { border-style: solid; }
+.cam input { position: absolute; top: 0; left: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.table .cam { display: inline-flex; vertical-align: middle; width: 26px; height: 26px; margin: 0 8px 0 0; }
+.table .cam svg { width: 14px; height: 14px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.av { display: inline-block; flex: none; width: 22px; height: 22px; line-height: 22px; border-radius: 50%; overflow: hidden; vertical-align: middle; margin: -2px 7px 0 0;
+  background: var(--green-soft); color: var(--green); font-size: 11px; font-weight: 700; text-align: center; }
+.av img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.av.big { width: 56px; height: 56px; line-height: 56px; font-size: 24px; margin-right: 12px; }
+.table .av { width: 26px; height: 26px; line-height: 26px; margin-right: 8px; }
 select, .txt { border: 1px solid var(--line); background: var(--bg); border-radius: 8px; padding: 9px 10px; }
 .check { display: flex; gap: 8px; align-items: center; }
 .hint { color: var(--muted); font-size: .88rem; }

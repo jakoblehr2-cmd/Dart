@@ -6,7 +6,7 @@ Kleine Web-App für den Dartabend. Auf dem Startbildschirm wählt man **Einzelsp
 - Paarungen werden optional ausgelost
 - „Jetzt dran“ zeigt alle Spiele, die gerade gespielt werden können
 - Sieger per Tippen oder über die Legs (First to X) eintragen
-- Viertelfinale, Halbfinale, Finale und Platzierungsspiele (Platz 3, 5–8, 7 …) ergeben sich automatisch; optional nur Spiel um Platz 3
+- Viertelfinale, Halbfinale, Finale und Platzierungsspiele (Platz 3, 5–8, 7 …) ergeben sich automatisch; wählbar: bis Platz 4, bis Platz 8 (Rest teilt sich z. B. Platz 9–15) oder alle Plätze
 - Punktezähler für 501/301 (Double oder Single Out): Dart für Dart eingeben (Single/Double/Triple), Aufnahme wird automatisch summiert, Rest und Checkout-Vorschlag live, Überwerfen-Erkennung, Legs, Schnitt, Rückgängig; passt ohne Scrollen auf einen Handybildschirm
 - Spielreihenfolge: alle offenen Spiele der Reihe nach (läuft / als Nächstes / bereit / wartet), gespielte Spiele aufklappbar
 - QR-Code für alle: Freunde scannen ihn, wählen ihren Namen und sehen live, wann sie dran sind, gegen wen und wie weit sie sind

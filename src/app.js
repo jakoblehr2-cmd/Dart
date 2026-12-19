@@ -294,6 +294,42 @@
       '<input type="file" accept="image/*" ' + attr + '="' + i + '"></label>' +
       (photo ? '<button class="unphoto" data-unphoto="' + (attr === "data-photo" ? "s" : "p") + i + '" title="Foto löschen" aria-label="Foto von ' + esc(name) + ' löschen">×</button>' : "") + "</span>";
   }
+  // Album als Datei sichern und wieder laden – für neue Versionen oder ein anderes Gerät
+  function albumHtml() {
+    var n = Object.keys(book).length;
+    return '<div class="album">' + (n ? '<button class="btn" id="album-save">Fotos sichern (' + n + ")</button>" : "") +
+      '<label class="btn">Fotos laden<input type="file" accept=".json,application/json,text/plain" id="album-load"></label></div>';
+  }
+  function saveAlbum() {
+    var data = JSON.stringify({ app: "dart-turnier-fotos", v: 1, fotos: book });
+    var name = "dart-fotos.json";
+    try {
+      if (window.File && navigator.canShare && navigator.share) {
+        var f = new File([data], name, { type: "application/json" });
+        if (navigator.canShare({ files: [f] })) return navigator.share({ files: [f], title: "Dart-Fotos" }).catch(function () {});
+      }
+    } catch (e) {}
+    var a = document.createElement("a");
+    a.href = "data:application/json;charset=utf-8," + encodeURIComponent(data);
+    a.download = name; document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  }
+  function loadAlbum(file) {
+    var fr = new FileReader();
+    fr.onload = function () {
+      var d; try { d = JSON.parse(fr.result); } catch (e) { d = null; }
+      var f = d && (d.fotos || d);
+      var n = 0;
+      if (f && typeof f === "object") Object.keys(f).forEach(function (k) {
+        if (typeof f[k] === "string" && f[k].indexOf("data:image/") === 0) { book[pkey(k)] = f[k]; n++; }
+      });
+      try { localStorage.setItem(PHOTO_KEY, JSON.stringify(book)); } catch (e) {}
+      // Laufendes Turnier bekommt die Fotos gleich mit
+      (S.players || []).forEach(function (p) { if (!p.photo && photoFor(p.name)) p.photo = photoFor(p.name); });
+      window.alert(n ? n + (n === 1 ? " Foto" : " Fotos") + " geladen." : "In der Datei waren keine Fotos.");
+      save(); render();
+    };
+    fr.readAsText(file);
+  }
   function setupName(i) { return (S.names[i] || "").trim() || "Spieler " + (i + 1); }
   function loadPhoto(file, cb) {
     var fr = new FileReader();
@@ -358,7 +394,7 @@
       h += '<div class="nm"><span>' + (i + 1) + '</span><input id="n' + i + '" data-i="' + i + '" placeholder="Spieler ' + (i + 1) + '" value="' + esc(S.names[i] || "") + '" autocomplete="off">' +
         camLabel("data-photo", i, photoFor(setupName(i)), setupName(i)) + "</div>";
     }
-    h += '</div><div class="hint">Leere Felder heißen automatisch „Spieler 1“, „Spieler 2“ usw. Mit dem Kamera-Knopf ein Foto machen oder aus der Mediathek wählen. Namen und Fotos bleiben auf diesem Gerät gespeichert, beim nächsten Mal ist das Foto beim gleichen Namen wieder da.</div></div>';
+    h += '</div><div class="hint">Leere Felder heißen automatisch „Spieler 1“, „Spieler 2“ usw. Mit dem Kamera-Knopf ein Foto machen oder aus der Mediathek wählen. Namen und Fotos bleiben auf diesem Gerät gespeichert, beim nächsten Mal ist das Foto beim gleichen Namen wieder da.</div>' + albumHtml() + "</div>";
     h += fixedHtml();
     h += '<div class="row">' +
       '<div class="field"><label for="mode">Spielmodus</label><select id="mode">' + MODES.map(function (m) { return "<option" + (m === S.mode ? " selected" : "") + ">" + m + "</option>"; }).join("") + "</select></div>" +
@@ -907,6 +943,26 @@
 
   // ---------- Rendern & Events ----------
   var app = document.getElementById("app");
+  // Auf raw.githack.com steckt die Version (Commit) in der Adresse. Gibt es eine neuere,
+  // lässt sie sich in der App laden: gleiche Adresse-Herkunft, also bleiben Namen und Fotos erhalten.
+  var newVersion = null;
+  (function checkUpdate() {
+    var m = location.hostname === "raw.githack.com" && location.pathname.match(/^\/([^\/]+)\/([^\/]+)\/([0-9a-f]{40})\/(.*)$/);
+    if (!m || !window.XMLHttpRequest) return;
+    var x = new XMLHttpRequest();
+    x.open("GET", "https://api.github.com/repos/" + m[1] + "/" + m[2] + "/commits/claude/dart-tournament-planner-mnumqy");
+    x.onload = function () {
+      try {
+        var sha = JSON.parse(x.responseText).sha;
+        if (sha && sha !== m[3]) { newVersion = "/" + m[1] + "/" + m[2] + "/" + sha + "/" + m[4]; render(); }
+      } catch (e) {}
+    };
+    x.send();
+  })();
+  function updateBar() {
+    if (!newVersion || role !== "org") return "";
+    return '<div class="upd"><span>Neue Version der App ist da.</span><button class="btn primary" id="do-update">Jetzt aktualisieren</button></div>';
+  }
   function render() {
     var html;
     if (role === "pending") html = '<div class="loading">' + mini() + "<span>Lädt …</span></div>";
@@ -914,7 +970,7 @@
     else if (S.screen === "single") html = renderSingle();
     else if (S.screen === "tournament") html = S.phase === "run" ? renderRun() : renderSetup();
     else html = renderStart();
-    app.innerHTML = html;
+    app.innerHTML = updateBar() + html;
     var L = cur();
     var ov = showQR || (role === "org" && L && L.open && (S.screen === "single" || (S.screen === "tournament" && S.phase === "run")));
     document.documentElement.style.overflow = ov ? "hidden" : "";
@@ -958,6 +1014,8 @@
       return;
     }
     if (t.id === "redraw") return startTournament(true);
+    if (t.id === "do-update" && newVersion) { save(); location.href = newVersion; return; }
+    if (t.id === "album-save") return saveAlbum();
     if (t.id === "fx-add") { S.fixed = (S.fixed || []).concat([[-1, -1]]); save(); return render(); }
     if (t.dataset.fxdel) { S.fixed.splice(+t.dataset.fxdel, 1); save(); return render(); }
     if (t.dataset.go) return openCounter(t.dataset.go);
@@ -993,6 +1051,7 @@
 
   app.addEventListener("change", function (e) {
     var t = e.target;
+    if (t.id === "album-load" && t.files && t.files[0]) return loadAlbum(t.files[0]);
     if ((t.dataset.photo != null || t.dataset.pphoto != null) && t.files && t.files[0]) {
       var i = +(t.dataset.photo != null ? t.dataset.photo : t.dataset.pphoto), setup = t.dataset.photo != null;
       return loadPhoto(t.files[0], function (url) {

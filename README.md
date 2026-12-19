@@ -10,6 +10,8 @@ Kleine Web-App für den Dartabend. Auf dem Startbildschirm wählt man **Einzelsp
 - Kleine Statistik unter den Platzierungen (aus dem Punktezähler): meiste 20er, bester Schnitt, höchste Aufnahme
 - Ab und zu ein lustiger Fakt, wenn ein Spieler etwas hat, was sonst keiner hat (180, Bull, Triple 20, Freilos, weiße Weste, schnellstes Leg …)
 - Fotos pro Spieler (Kamera oder Mediathek), werden nach Namen auf dem Gerät gespeichert und beim nächsten Turnier automatisch wieder genommen; mit × wieder löschbar
+- Fotos als Datei sichern und wieder laden (für ein anderes Gerät oder zur Sicherheit)
+- Auf raw.githack.com meldet die App selbst, wenn es eine neue Version gibt, und lädt sie mit einem Tipp – Namen, Fotos und Turnier bleiben erhalten
 - Feste Paarungen für Runde 1 (optional, auch wer das Freilos bekommt); der Rest wird ausgelost
 - Bei den Platzierungsspielen (Finale, Spiel um Platz …) im Zähler 301/501/701 und Single/Double Out wählbar, solange noch kein Dart geworfen ist
 - Punktezähler für 501/301 (Double oder Single Out): Dart für Dart eingeben (Single/Double/Triple), Aufnahme wird automatisch summiert, Rest und Checkout-Vorschlag live, Überwerfen-Erkennung, Legs, Schnitt, Rückgängig; passt ohne Scrollen auf einen Handybildschirm

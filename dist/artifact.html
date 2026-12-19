@@ -67,7 +67,7 @@ button { cursor: pointer; }
 .quick button[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
 .names { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); grid-gap: 8px; gap: 8px; }
 .names .nm { display: flex; align-items: center; gap: 8px; border: 1px solid var(--line); border-radius: 8px; padding: 0 0 0 10px; background: var(--bg); }
-.names .nm > span { font-family: var(--font-display); color: var(--muted); width: 1.6em; font-variant-numeric: tabular-nums; }
+.names .nm > span:first-child { font-family: var(--font-display); color: var(--muted); width: 1.6em; font-variant-numeric: tabular-nums; }
 .names input { border: 0; background: transparent; padding: 10px 10px 10px 0; width: 100%; min-width: 0; }
 .names input:focus { outline: none; }
 .names .nm:focus-within { border-color: var(--red); }
@@ -79,6 +79,10 @@ button { cursor: pointer; }
 .cam input { position: absolute; top: 0; left: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
 .table .cam { display: inline-flex; vertical-align: middle; width: 26px; height: 26px; margin: 0 8px 0 0; }
 .table .cam svg { width: 14px; height: 14px; }
+.camwrap { position: relative; display: inline-flex; flex: none; vertical-align: middle; }
+.unphoto { position: absolute; top: -4px; right: -4px; width: 20px; height: 20px; padding: 0; border-radius: 50%; border: 1px solid var(--line);
+  background: var(--surface); color: var(--ink); font-size: 14px; line-height: 17px; text-align: center; cursor: pointer; }
+.table .unphoto { top: -6px; right: 0; width: 16px; height: 16px; font-size: 11px; line-height: 13px; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .av { display: inline-block; flex: none; width: 22px; height: 22px; line-height: 22px; border-radius: 50%; overflow: hidden; vertical-align: middle; margin: -2px 7px 0 0;
   background: var(--green-soft); color: var(--green); font-size: 11px; font-weight: 700; text-align: center; }
@@ -347,6 +351,10 @@ select, .txt { border: 1px solid var(--line); background: var(--bg); border-radi
   try { book = JSON.parse(localStorage.getItem(PHOTO_KEY)) || {}; } catch (e) { book = {}; }
   function pkey(name) { return String(name || "").trim().toLowerCase(); }
   function photoFor(name) { return book[pkey(name)] || null; }
+  function dropPhoto(name) {
+    delete book[pkey(name)];
+    try { localStorage.setItem(PHOTO_KEY, JSON.stringify(book)); } catch (e) {}
+  }
   function keepPhoto(name, url) {
     if (!pkey(name)) return;
     book[pkey(name)] = url;
@@ -561,9 +569,10 @@ select, .txt { border: 1px solid var(--line); background: var(--bg); border-radi
   }
   // Foto-Knopf: auf dem iPhone/iPad fragt das System „Foto aufnehmen“ oder „Mediathek“
   function camLabel(attr, i, photo, name) {
-    return '<label class="cam" title="Foto für ' + esc(name) + '">' + (photo ? '<img src="' + photo + '" alt="Foto von ' + esc(name) + '">' :
+    return '<span class="camwrap"><label class="cam" title="Foto für ' + esc(name) + '">' + (photo ? '<img src="' + photo + '" alt="Foto von ' + esc(name) + '">' :
       '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3l2-2.5h6L17 7h3v12H4z"/><circle cx="12" cy="13" r="3.6"/></svg><span class="sr">Foto für ' + esc(name) + "</span>") +
-      '<input type="file" accept="image/*" ' + attr + '="' + i + '"></label>';
+      '<input type="file" accept="image/*" ' + attr + '="' + i + '"></label>' +
+      (photo ? '<button class="unphoto" data-unphoto="' + (attr === "data-photo" ? "s" : "p") + i + '" title="Foto löschen" aria-label="Foto von ' + esc(name) + ' löschen">×</button>' : "") + "</span>";
   }
   function setupName(i) { return (S.names[i] || "").trim() || "Spieler " + (i + 1); }
   function loadPhoto(file, cb) {
@@ -1224,6 +1233,14 @@ select, .txt { border: 1px solid var(--line); background: var(--bg); border-radi
     if (t.id === "c-close") { cur().open = false; if (cur().done) setCur(null); save(); return render(); }
     if (t.id === "c-done") { if (S.screen !== "single") S.liveId = null; setCur(null); note = null; save(); return render(); }
     if (t.dataset.next) { S.live = null; return openCounter(t.dataset.next); }
+    if (t.dataset.unphoto) {
+      var setup = t.dataset.unphoto.charAt(0) === "s", ui = +t.dataset.unphoto.slice(1);
+      var nm = setup ? setupName(ui) : S.players[ui] && S.players[ui].name;
+      if (!nm || !window.confirm("Foto von " + nm + " löschen?")) return;
+      dropPhoto(nm);
+      if (!setup) S.players[ui].photo = null;
+      save(); return render();
+    }
     if (t.classList.contains("pick")) {
       var m = findMatch(t.dataset.id); if (!m || !m.ready) return;
       var p = m[t.dataset.side];
@@ -1267,7 +1284,7 @@ select, .txt { border: 1px solid var(--line); background: var(--bg); border-radi
     if (t.dataset.i != null) {
       var ni = +t.dataset.i; S.names[ni] = t.value; save();
       // Foto passend zum Namen aus dem Album zeigen, ohne die Eingabe zu stören
-      var old = t.parentNode.querySelector(".cam");
+      var old = t.parentNode.querySelector(".camwrap");
       if (old) { var tmp = document.createElement("div"); tmp.innerHTML = camLabel("data-photo", ni, photoFor(setupName(ni)), setupName(ni)); t.parentNode.replaceChild(tmp.firstChild, old); }
     }
     if (t.id === "tname") { S.name = t.value; save(); }

@@ -14,6 +14,10 @@
   try { book = JSON.parse(localStorage.getItem(PHOTO_KEY)) || {}; } catch (e) { book = {}; }
   function pkey(name) { return String(name || "").trim().toLowerCase(); }
   function photoFor(name) { return book[pkey(name)] || null; }
+  function dropPhoto(name) {
+    delete book[pkey(name)];
+    try { localStorage.setItem(PHOTO_KEY, JSON.stringify(book)); } catch (e) {}
+  }
   function keepPhoto(name, url) {
     if (!pkey(name)) return;
     book[pkey(name)] = url;
@@ -228,9 +232,10 @@
   }
   // Foto-Knopf: auf dem iPhone/iPad fragt das System „Foto aufnehmen“ oder „Mediathek“
   function camLabel(attr, i, photo, name) {
-    return '<label class="cam" title="Foto für ' + esc(name) + '">' + (photo ? '<img src="' + photo + '" alt="Foto von ' + esc(name) + '">' :
+    return '<span class="camwrap"><label class="cam" title="Foto für ' + esc(name) + '">' + (photo ? '<img src="' + photo + '" alt="Foto von ' + esc(name) + '">' :
       '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3l2-2.5h6L17 7h3v12H4z"/><circle cx="12" cy="13" r="3.6"/></svg><span class="sr">Foto für ' + esc(name) + "</span>") +
-      '<input type="file" accept="image/*" ' + attr + '="' + i + '"></label>';
+      '<input type="file" accept="image/*" ' + attr + '="' + i + '"></label>' +
+      (photo ? '<button class="unphoto" data-unphoto="' + (attr === "data-photo" ? "s" : "p") + i + '" title="Foto löschen" aria-label="Foto von ' + esc(name) + ' löschen">×</button>' : "") + "</span>";
   }
   function setupName(i) { return (S.names[i] || "").trim() || "Spieler " + (i + 1); }
   function loadPhoto(file, cb) {
@@ -891,6 +896,14 @@
     if (t.id === "c-close") { cur().open = false; if (cur().done) setCur(null); save(); return render(); }
     if (t.id === "c-done") { if (S.screen !== "single") S.liveId = null; setCur(null); note = null; save(); return render(); }
     if (t.dataset.next) { S.live = null; return openCounter(t.dataset.next); }
+    if (t.dataset.unphoto) {
+      var setup = t.dataset.unphoto.charAt(0) === "s", ui = +t.dataset.unphoto.slice(1);
+      var nm = setup ? setupName(ui) : S.players[ui] && S.players[ui].name;
+      if (!nm || !window.confirm("Foto von " + nm + " löschen?")) return;
+      dropPhoto(nm);
+      if (!setup) S.players[ui].photo = null;
+      save(); return render();
+    }
     if (t.classList.contains("pick")) {
       var m = findMatch(t.dataset.id); if (!m || !m.ready) return;
       var p = m[t.dataset.side];
@@ -934,7 +947,7 @@
     if (t.dataset.i != null) {
       var ni = +t.dataset.i; S.names[ni] = t.value; save();
       // Foto passend zum Namen aus dem Album zeigen, ohne die Eingabe zu stören
-      var old = t.parentNode.querySelector(".cam");
+      var old = t.parentNode.querySelector(".camwrap");
       if (old) { var tmp = document.createElement("div"); tmp.innerHTML = camLabel("data-photo", ni, photoFor(setupName(ni)), setupName(ni)); t.parentNode.replaceChild(tmp.firstChild, old); }
     }
     if (t.id === "tname") { S.name = t.value; save(); }

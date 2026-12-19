@@ -2,7 +2,7 @@
 
 Kleine Web-App für den Dartabend. Auf dem Startbildschirm wählt man **Einzelspiel** (1 gegen 1 mit Punktezähler, 501/301, Double/Single Out, First to X, Anwurf, Revanche) oder **Turnier**.
 
-- Automatischer Turnierbaum (2–32 Spieler); bei ungeraden Zahlen gibt es Freilose für die ersten Setzplätze
+- Automatischer Turnierbaum (2–32 Spieler); jede Runde paart alle, bei ungerader Zahl hat genau ein Spieler spielfrei (nie zweimal hintereinander)
 - Paarungen werden optional ausgelost
 - „Jetzt dran“ zeigt alle Spiele, die gerade gespielt werden können
 - Sieger per Tippen oder über die Legs (First to X) eintragen

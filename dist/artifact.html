@@ -427,19 +427,12 @@ select, .txt { border: 1px solid var(--line); background: var(--bg); border-radi
   function startScore() { return parseInt(S.mode, 10) || 0; }
   function hasCounter() { return startScore() > 0; }
 
-  // Standard-Setzliste: 1 trifft auf N, 2 auf N-1 ... Freilose gehen so an die oberen Setzplätze.
-  function seedOrder(n) {
-    var o = [1];
-    while (o.length < n) { var m = o.length * 2 + 1; o = o.reduce(function (a, s) { return a.concat([s, m - s]); }, []); }
-    return o;
-  }
   function uptoText() {
-    var N = 1; while (N < S.count) N *= 2;
-    if (!S.upto || S.upto >= N) return "mit Spielen um alle Plätze";
+    if (!S.upto || S.upto >= S.count) return "mit Spielen um alle Plätze";
     return S.upto === 4 ? "mit Spiel um Platz 3" : "mit Spielen bis Platz " + S.upto + ", danach geteilte Plätze";
   }
-  function roundName(matches) {
-    return { 1: "Finale", 2: "Halbfinale", 4: "Viertelfinale", 8: "Achtelfinale", 16: "Sechzehntelfinale" }[matches] || "Runde";
+  function roundName(players) {
+    return players <= 2 ? "Finale" : players <= 4 ? "Halbfinale" : players <= 8 ? "Viertelfinale" : players <= 16 ? "Achtelfinale" : "Sechzehntelfinale";
   }
 
   function startTournament(reshuffle) {
@@ -452,9 +445,9 @@ select, .txt { border: 1px solid var(--line); background: var(--bg); border-radi
     if (S.shuffle || reshuffle) {
       for (var j = order.length - 1; j > 0; j--) { var k = Math.floor(Math.random() * (j + 1)); var t = order[j]; order[j] = order[k]; order[k] = t; }
     }
-    var N = 1; while (N < players.length) N *= 2;
     S.players = players;
-    S.slots = seedOrder(N).map(function (s) { return s <= players.length ? order[s - 1] : BYE; });
+    // Kein Auffüllen auf 4/8/16: jede Runde paart alle, bei ungerader Zahl hat genau einer spielfrei.
+    S.slots = order;
     S.results = {}; S.stats = {};
     S.live = null; S.liveId = null;
     S.phase = "run";
@@ -486,36 +479,40 @@ select, .txt { border: 1px solid var(--line); background: var(--bg); border-radi
   // Sieger spielen um die vorderen Plätze weiter, Verlierer um die hinteren.
   function compute() {
     var all = [], places = [], groups = {}, range = {};
-    function node(ent, src, p, depth, group) {
-      var n = ent.length;
-      // Wer noch spielt, kann höchstens noch die Plätze dieses Teilbaums erreichen
-      var k = ent.filter(function (e) { return e !== BYE; }).length;
-      ent.forEach(function (e) { if (e !== BYE && e !== TBD) range[e] = { from: p, to: p + k - 1 }; });
-      if (n === 1) {
-        if (ent[0] !== BYE && ent[0] !== TBD) places.push({ p: ent[0], from: p, label: p + "." });
+    function node(ent0, src0, p, depth, group) {
+      // Freilose zählen nicht als Spieler; bei ungerader Zahl bekommt genau der Letzte eins.
+      var ent = [], src = [];
+      ent0.forEach(function (e, i) { if (e !== BYE) { ent.push(e); src.push(src0[i]); } });
+      var r = ent.length;
+      if (!r) return;
+      ent.forEach(function (e) { if (e !== TBD) range[e] = { from: p, to: p + r - 1 }; });
+      if (r === 1) {
+        if (ent[0] !== TBD) places.push({ p: ent[0], from: p, label: p + "." });
         return;
       }
-      if (group !== "main" && S.upto && p > S.upto) {
-        var k = ent.filter(function (e) { return e !== BYE; }).length;
-        var label = k > 1 ? p + ".–" + (p + k - 1) + "." : p + ".";
-        ent.filter(function (e) { return e !== BYE && e !== TBD; }).forEach(function (e) { places.push({ p: e, from: p, label: label }); });
+      if (group !== "main" && S.upto && p >= S.upto) {
+        var label = p + ".–" + (p + r - 1) + ".";
+        ent.filter(function (e) { return e !== TBD; }).forEach(function (e) { places.push({ p: e, from: p, label: label }); });
         return;
       }
-      var title = n === 2 ? (p === 1 ? "Finale" : "Spiel um Platz " + p) : p === 1 ? roundName(n / 2) : "Platz " + p + "–" + (p + n - 1);
+      if (r % 2) { ent.push(BYE); src.push(null); }
+      var n = ent.length, wn = n / 2, ln = r - wn;
+      var title = r === 2 ? (p === 1 ? "Finale" : "Spiel um Platz " + p) : p === 1 ? roundName(r) : "Platz " + p + "–" + (p + r - 1);
       var ms = [];
-      for (var i = 0; i < n / 2; i++) {
+      for (var i = 0; i < wn; i++) {
         var m = resolve({ id: "p" + p + "n" + n + "m" + i, a: ent[2 * i], b: ent[2 * i + 1], srcA: src[2 * i], srcB: src[2 * i + 1], p: p, depth: depth, group: group, title: title });
         ms.push(m); all.push(m);
         if (group !== "main") groups[group].matches.push(m);
       }
-      node(ms.map(function (m) { return m.winner; }), ms.map(function (m) { return { m: m, w: true }; }), p, depth + 1, group);
+      // Wer spielfrei war, rückt nach vorn, damit er in der nächsten Runde nicht wieder frei hat.
+      var wm = ms.slice(); if (r % 2) wm.unshift(wm.pop());
+      node(wm.map(function (m) { return m.winner; }), wm.map(function (m) { return { m: m, w: true }; }), p, depth + 1, group);
       var lg = group;
       if (group === "main") {
-        lg = "g" + (p + n / 2);
-        var hi = p + n - 1;
-        groups[lg] = { from: p + n / 2, title: n === 2 ? null : n === 4 ? "Spiel um Platz 3" : "Platz " + (p + n / 2) + "–" + hi, matches: [] };
+        lg = "g" + (p + wn);
+        groups[lg] = { from: p + wn, title: ln < 2 ? null : ln === 2 ? "Spiel um Platz " + (p + wn) : "Platz " + (p + wn) + "–" + (p + r - 1), matches: [] };
       }
-      node(ms.map(function (m) { return m.loser; }), ms.map(function (m) { return { m: m, w: false }; }), p + n / 2, depth + 1, lg);
+      node(ms.map(function (m) { return m.loser; }), ms.map(function (m) { return { m: m, w: false }; }), p + wn, depth + 1, lg);
     }
     node(S.slots.slice(), [], 1, 0, "main");
     // Spielreihenfolge: Runde für Runde, Hauptrunde vor den Platzierungsspielen;
@@ -586,11 +583,10 @@ select, .txt { border: 1px solid var(--line); background: var(--bg); border-radi
       '<div class="field"><label for="upto">Platzierungen</label><select id="upto">' + [[4, "Bis Platz 4 (Spiel um Platz 3)"], [8, "Bis Platz 8"], [0, "Alle Plätze"]].map(function (o) {
         return '<option value="' + o[0] + '"' + (o[0] === S.upto ? " selected" : "") + ">" + o[1] + "</option>"; }).join("") + "</select></div>" +
       "</div>";
-    var N = 1; while (N < S.count) N *= 2;
-    var byes = N - S.count;
+    var byes = 0; for (var c = S.count; c > 1; c = Math.ceil(c / 2)) if (c % 2) byes++;
     h += '<div class="row" style="justify-content:space-between;align-items:center"><div class="hint">' +
       S.count + " Spieler · K.-o. " + uptoText() +
-      (byes ? " · " + byes + (byes === 1 ? " Freilos" : " Freilose") + " in Runde 1" : "") +
+      (byes ? " · " + byes + (byes === 1 ? " Freilos" : " Freilose") + " im Hauptfeld, je Runde höchstens eins" : "") +
       (hasCounter() ? " · Punktezähler " + startScore() : "") +
       '</div><button class="btn primary" id="start">Turnier starten</button></div>';
     h += "</section>";

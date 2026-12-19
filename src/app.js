@@ -131,16 +131,73 @@
     return players <= 2 ? "Finale" : players <= 4 ? "Halbfinale" : players <= 8 ? "Viertelfinale" : players <= 16 ? "Achtelfinale" : "Sechzehntelfinale";
   }
 
+  function shuffled(a) {
+    for (var j = a.length - 1; j > 0; j--) { var k = Math.floor(Math.random() * (j + 1)); var t = a[j]; a[j] = a[k]; a[k] = t; }
+    return a;
+  }
+  // Feste Paarungen aus dem Setup: [a, b] mit Namensplätzen; b = FREI heißt „bekommt das Freilos“.
+  var FREI = -2;
+  function cleanFixed() {
+    var used = {}, out = [];
+    (S.fixed || []).forEach(function (f) {
+      var a = f[0], b = f[1];
+      if (a >= S.count) a = -1;
+      if (b >= S.count || (b === FREI && S.count % 2 === 0)) b = -1;
+      if (a >= 0 && used[a]) a = -1;
+      if (b >= 0 && (used[b] || b === a)) b = -1;
+      if (a >= 0) used[a] = 1; if (b >= 0) used[b] = 1;
+      out.push([a, b]);
+    });
+    // höchstens ein Freilos
+    var frei = false;
+    out.forEach(function (f) { if (f[1] === FREI) { if (frei) f[1] = -1; frei = true; } });
+    S.fixed = out;
+    return out;
+  }
+  // Erste Runde: feste Paarungen bleiben zusammen, der Rest wird ausgelost; das Freilos landet am Ende.
+  function buildOrder(shuffle) {
+    var used = {}, units = [], bye = null;
+    cleanFixed().forEach(function (f) {
+      if (f[0] < 0) return;
+      if (f[1] === FREI) { bye = f[0]; used[f[0]] = 1; }
+      else if (f[1] >= 0) { units.push([f[0], f[1]]); used[f[0]] = used[f[1]] = 1; }
+    });
+    var rest = [];
+    for (var i = 0; i < S.count; i++) if (!used[i]) rest.push(i);
+    if (shuffle) shuffled(rest);
+    if (rest.length % 2) bye = rest.pop();
+    for (var k = 0; k < rest.length; k += 2) units.push([rest[k], rest[k + 1]]);
+    if (shuffle) shuffled(units);
+    var order = [];
+    units.forEach(function (u) { order.push(u[0], u[1]); });
+    if (bye !== null) order.push(bye);
+    return order;
+  }
+  function fixedHtml() {
+    var fx = cleanFixed(), odd = S.count % 2 === 1;
+    function sel(k, side, val) {
+      var taken = {};
+      fx.forEach(function (f, j) { [0, 1].forEach(function (q) { if ((j !== k || q !== side) && f[q] >= 0) taken[f[q]] = 1; }); });
+      var o = '<option value="-1">' + (side ? "Gegner …" : "Spieler …") + "</option>";
+      for (var i = 0; i < S.count; i++) if (!taken[i] || i === val) o += '<option value="' + i + '"' + (i === val ? " selected" : "") + ">" + esc(setupName(i)) + "</option>";
+      if (side && odd) o += '<option value="' + FREI + '"' + (val === FREI ? " selected" : "") + ">Freilos</option>";
+      return '<select data-fx="' + k + ":" + side + '" aria-label="' + (side ? "Gegner" : "Spieler") + " in Paarung " + (k + 1) + '">' + o + "</select>";
+    }
+    var h = '<div class="field"><span class="lbl">Feste Paarungen in Runde 1 <span class="opt">(optional)</span></span><div class="fixed">';
+    fx.forEach(function (f, k) {
+      h += '<div class="fxrow">' + sel(k, 0, f[0]) + '<span class="vs">gegen</span>' + sel(k, 1, f[1]) +
+        '<button class="btn fxdel" data-fxdel="' + k + '" aria-label="Paarung ' + (k + 1) + ' entfernen">×</button></div>';
+    });
+    if (fx.length < Math.floor(S.count / 2) + (odd ? 1 : 0)) h += '<button class="btn" id="fx-add">+ Paarung festlegen</button>';
+    return h + '</div><div class="hint">Wer hier nicht steht, wird wie gewohnt ausgelost.</div></div>';
+  }
   function startTournament(reshuffle) {
     var players = [];
     for (var i = 0; i < S.count; i++) {
       var n = (S.names[i] || "").trim();
       players.push({ name: n || "Spieler " + (i + 1), photo: photoFor(n || "Spieler " + (i + 1)) });
     }
-    var order = players.map(function (_, i) { return i; });
-    if (S.shuffle || reshuffle) {
-      for (var j = order.length - 1; j > 0; j--) { var k = Math.floor(Math.random() * (j + 1)); var t = order[j]; order[j] = order[k]; order[k] = t; }
-    }
+    var order = buildOrder(S.shuffle || reshuffle);
     S.players = players;
     // Kein Auffüllen auf 4/8/16: jede Runde paart alle, bei ungerader Zahl hat genau einer spielfrei.
     S.slots = order;
@@ -302,6 +359,7 @@
         camLabel("data-photo", i, photoFor(setupName(i)), setupName(i)) + "</div>";
     }
     h += '</div><div class="hint">Leere Felder heißen automatisch „Spieler 1“, „Spieler 2“ usw. Mit dem Kamera-Knopf ein Foto machen oder aus der Mediathek wählen. Namen und Fotos bleiben auf diesem Gerät gespeichert, beim nächsten Mal ist das Foto beim gleichen Namen wieder da.</div></div>';
+    h += fixedHtml();
     h += '<div class="row">' +
       '<div class="field"><label for="mode">Spielmodus</label><select id="mode">' + MODES.map(function (m) { return "<option" + (m === S.mode ? " selected" : "") + ">" + m + "</option>"; }).join("") + "</select></div>" +
       '<div class="field"><label for="ft">Gewonnen bei</label><select id="ft">' + [1, 2, 3, 4, 5].map(function (n) { return '<option value="' + n + '"' + (n === S.firstTo ? " selected" : "") + ">First to " + n + legWord(n) + "</option>"; }).join("") + "</select></div>" +
@@ -602,6 +660,11 @@
   function setCur(L) { if (S.screen === "single") S.slive = L; else S.live = L; }
   function lStart(L) { return parseInt(L.mode, 10) || 501; }
   function lDouble(L) { return /Double/.test(L.mode); }
+  function freshMatch(L) { return !L.done && !L.darts.length && !(L.hist && L.hist.length) && !L.legs[0] && !L.legs[1]; }
+  function setMatchMode(L, score, out) {
+    L.mode = score + " " + out + " Out";
+    L.rest = [score, score];
+  }
   function freshLive(base, starter) {
     var s = lStart(base);
     base.open = true; base.legs = base.legs || [0, 0]; base.rest = [s, s]; base.turn = starter; base.starter = starter; base.firstStarter = starter;
@@ -730,6 +793,11 @@
     var h = '<div class="ov" role="dialog" aria-modal="true" aria-label="Punktezähler"><div class="sheet">';
     h += '<div class="sheet-head"><div class="eyebrow">' + title + " · " + esc(L.mode) + " · First to " + L.firstTo + "</div>" +
       '<button class="x" id="c-close" aria-label="Zähler schließen">✕</button></div>';
+    // Vor dem ersten Dart lässt sich der Modus nur für dieses Spiel umstellen
+    if (L.kind === "match" && freshMatch(L)) {
+      h += '<div class="cmode"><span>Dieses Spiel:</span>' + seg("data-cm", [[301, "301"], [501, "501"], [701, "701"]], lStart(L)) +
+        seg("data-cout", [["Single", "Single Out"], ["Double", "Double Out"]], lDouble(L) ? "Double" : "Single") + "</div>";
+    }
     h += '<div class="duel">' + [0, 1].map(function (i) {
       var st = L.stats[i], avg = st.visits ? (st.pts / st.visits).toFixed(1) : "–";
       var on = !L.done && L.turn === i, rest = L.rest[i] - (on ? sum : 0);
@@ -888,10 +956,17 @@
       return;
     }
     if (t.id === "redraw") return startTournament(true);
+    if (t.id === "fx-add") { S.fixed = (S.fixed || []).concat([[-1, -1]]); save(); return render(); }
+    if (t.dataset.fxdel) { S.fixed.splice(+t.dataset.fxdel, 1); save(); return render(); }
     if (t.dataset.go) return openCounter(t.dataset.go);
     if (t.dataset.dart) return addDart(+t.dataset.dart);
     if (t.dataset.mod && cur()) { var L = cur(); L.mod = L.mod === +t.dataset.mod ? 1 : +t.dataset.mod; save(); return render(); }
     if (t.id === "c-back") return back();
+    if ((t.dataset.cm || t.dataset.cout) && cur() && freshMatch(cur())) {
+      var CL = cur();
+      setMatchMode(CL, t.dataset.cm ? +t.dataset.cm : lStart(CL), t.dataset.cout || (lDouble(CL) ? "Double" : "Single"));
+      save(); return render();
+    }
     if (t.id === "c-ok") return endVisit(false);
     if (t.id === "c-close") { cur().open = false; if (cur().done) setCur(null); save(); return render(); }
     if (t.id === "c-done") { if (S.screen !== "single") S.liveId = null; setCur(null); note = null; save(); return render(); }
@@ -939,6 +1014,7 @@
     if (t.id === "mode") { S.mode = t.value; save(); render(); }
     if (t.id === "ft") { S.firstTo = +t.value; save(); }
     if (t.id === "shuffle") { S.shuffle = t.checked; save(); }
+    if (t.dataset.fx) { var q = t.dataset.fx.split(":"); cleanFixed()[+q[0]][+q[1]] = +t.value; save(); return render(); }
     if (t.id === "upto") { S.upto = +t.value; S.full = S.upto === 0; save(); render(); }
   });
 
@@ -946,6 +1022,7 @@
     var t = e.target;
     if (t.dataset.i != null) {
       var ni = +t.dataset.i; S.names[ni] = t.value; save();
+      [].forEach.call(app.querySelectorAll('[data-fx] option[value="' + ni + '"]'), function (o) { o.textContent = setupName(ni); });
       // Foto passend zum Namen aus dem Album zeigen, ohne die Eingabe zu stören
       var old = t.parentNode.querySelector(".camwrap");
       if (old) { var tmp = document.createElement("div"); tmp.innerHTML = camLabel("data-photo", ni, photoFor(setupName(ni)), setupName(ni)); t.parentNode.replaceChild(tmp.firstChild, old); }

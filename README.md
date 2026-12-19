@@ -10,6 +10,8 @@ Kleine Web-App für den Dartabend. Auf dem Startbildschirm wählt man **Einzelsp
 - Kleine Statistik unter den Platzierungen (aus dem Punktezähler): meiste 20er, bester Schnitt, höchste Aufnahme
 - Ab und zu ein lustiger Fakt, wenn ein Spieler etwas hat, was sonst keiner hat (180, Bull, Triple 20, Freilos, weiße Weste, schnellstes Leg …)
 - Fotos pro Spieler (Kamera oder Mediathek), werden nach Namen auf dem Gerät gespeichert und beim nächsten Turnier automatisch wieder genommen; mit × wieder löschbar
+- Feste Paarungen für Runde 1 (optional, auch wer das Freilos bekommt); der Rest wird ausgelost
+- Im Punktezähler pro Spiel 301/501/701 und Single/Double Out wählbar, solange noch kein Dart geworfen ist
 - Punktezähler für 501/301 (Double oder Single Out): Dart für Dart eingeben (Single/Double/Triple), Aufnahme wird automatisch summiert, Rest und Checkout-Vorschlag live, Überwerfen-Erkennung, Legs, Schnitt, Rückgängig; passt ohne Scrollen auf einen Handybildschirm
 - Spielreihenfolge: alle offenen Spiele der Reihe nach (läuft / als Nächstes / bereit / wartet), gespielte Spiele aufklappbar
 - QR-Code für alle: Freunde scannen ihn, wählen ihren Namen und sehen live, wann sie dran sind, gegen wen und wie weit sie sind

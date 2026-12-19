@@ -660,6 +660,8 @@
   function setCur(L) { if (S.screen === "single") S.slive = L; else S.live = L; }
   function lStart(L) { return parseInt(L.mode, 10) || 501; }
   function lDouble(L) { return /Double/.test(L.mode); }
+  // Nur Spiele, die direkt einen Platz entscheiden: Finale und „Spiel um Platz …“
+  function placeMatch(m) { return !!m && (m.title === "Finale" || /^Spiel um Platz/.test(m.title)); }
   function freshMatch(L) { return !L.done && !L.darts.length && !(L.hist && L.hist.length) && !L.legs[0] && !L.legs[1]; }
   function setMatchMode(L, score, out) {
     L.mode = score + " " + out + " Out";
@@ -794,7 +796,7 @@
     h += '<div class="sheet-head"><div class="eyebrow">' + title + " · " + esc(L.mode) + " · First to " + L.firstTo + "</div>" +
       '<button class="x" id="c-close" aria-label="Zähler schließen">✕</button></div>';
     // Vor dem ersten Dart lässt sich der Modus nur für dieses Spiel umstellen
-    if (L.kind === "match" && freshMatch(L)) {
+    if (L.kind === "match" && freshMatch(L) && placeMatch(m)) {
       h += '<div class="cmode"><span>Dieses Spiel:</span>' + seg("data-cm", [[301, "301"], [501, "501"], [701, "701"]], lStart(L)) +
         seg("data-cout", [["Single", "Single Out"], ["Double", "Double Out"]], lDouble(L) ? "Double" : "Single") + "</div>";
     }
@@ -962,7 +964,7 @@
     if (t.dataset.dart) return addDart(+t.dataset.dart);
     if (t.dataset.mod && cur()) { var L = cur(); L.mod = L.mod === +t.dataset.mod ? 1 : +t.dataset.mod; save(); return render(); }
     if (t.id === "c-back") return back();
-    if ((t.dataset.cm || t.dataset.cout) && cur() && freshMatch(cur())) {
+    if ((t.dataset.cm || t.dataset.cout) && cur() && freshMatch(cur()) && placeMatch(findMatch(cur().id))) {
       var CL = cur();
       setMatchMode(CL, t.dataset.cm ? +t.dataset.cm : lStart(CL), t.dataset.cout || (lDouble(CL) ? "Double" : "Single"));
       save(); return render();

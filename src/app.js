@@ -166,9 +166,12 @@
   // Der Baum wird aus Setzung und Ergebnissen abgeleitet. Jede Runde teilt das Feld:
   // Sieger spielen um die vorderen Plätze weiter, Verlierer um die hinteren.
   function compute() {
-    var all = [], places = [], groups = {};
+    var all = [], places = [], groups = {}, range = {};
     function node(ent, src, p, depth, group) {
       var n = ent.length;
+      // Wer noch spielt, kann höchstens noch die Plätze dieses Teilbaums erreichen
+      var k = ent.filter(function (e) { return e !== BYE; }).length;
+      ent.forEach(function (e) { if (e !== BYE && e !== TBD) range[e] = { from: p, to: p + k - 1 }; });
       if (n === 1) {
         if (ent[0] !== BYE && ent[0] !== TBD) places.push({ p: ent[0], from: p, label: p + "." });
         return;
@@ -206,7 +209,7 @@
     var gl = Object.keys(groups).map(function (k) { return groups[k]; })
       .filter(function (g) { return g.matches.some(function (m) { return !m.bye; }); })
       .sort(function (x, y) { return x.from - y.from; });
-    return { all: all, places: places, groups: gl, final: all.filter(function (m) { return m.id === "p1n2m0"; })[0] };
+    return { all: all, places: places, range: range, groups: gl, final: all.filter(function (m) { return m.id === "p1n2m0"; })[0] };
   }
 
   function nameOf(p) { return p === BYE ? "Freilos" : p === TBD ? "offen" : S.players[p].name; }
@@ -314,14 +317,7 @@
     }
     h += "</section>";
 
-    var placed = {}; T.places.forEach(function (x) { placed[x.p] = 1; });
-    var stillIn = S.players.map(function (_, i) { return i; }).filter(function (i) { return !placed[i]; });
-    h += '<section class="sec"><h2>Platzierungen</h2><table class="table"><tbody>';
-    T.places.forEach(function (x) {
-      h += '<tr class="' + (x.from === 1 ? "p1" : "") + (x.p === myIndex() ? " me" : "") + '"><td class="pl">' + x.label + "</td><td>" + esc(nameOf(x.p)) + "</td></tr>";
-    });
-    if (stillIn.length) h += '<tr class="open"><td class="pl">–</td><td>Noch offen: ' + stillIn.map(function (i) { return esc(nameOf(i)); }).join(", ") + "</td></tr>";
-    h += "</tbody></table></section></div>";
+    h += '<section class="sec"><h2>Platzierungen</h2><table class="table"><tbody>' + standings(T) + "</tbody></table></section></div>";
 
     if (role === "org") h += '<section class="sec">' + scheduleHtml(T) + "</section>";
     h += '<section class="sec"><h2>Turnierbaum</h2><div class="bracket-wrap"><div class="bracket">';
@@ -340,6 +336,23 @@
       h += "</div></section>";
     }
     return h + (role === "org" ? renderCounter(T) : "") + renderQR();
+  }
+
+  // Alle Spieler, immer: feste Plätze und für alle, die noch spielen, der Bereich, der noch drin ist.
+  function standings(T) {
+    var rows = [], placed = {};
+    T.places.forEach(function (x) { placed[x.p] = 1; rows.push({ p: x.p, from: x.from, label: x.label, open: false }); });
+    S.players.forEach(function (_, i) {
+      if (placed[i]) return;
+      var r = T.range[i] || { from: 1, to: S.players.length };
+      rows.push({ p: i, from: r.from, label: r.from === r.to ? r.from + "." : r.from + ".–" + r.to + ".", open: true });
+    });
+    rows.sort(function (x, y) { return x.from - y.from || x.open - y.open || nameOf(x.p).localeCompare(nameOf(y.p)); });
+    var me = myIndex();
+    return rows.map(function (x) {
+      return '<tr class="' + (x.from === 1 && !x.open ? "p1" : "") + (x.open ? " live-row" : "") + (x.p === me ? " me" : "") + '"><td class="pl">' + x.label + "</td><td>" + esc(nameOf(x.p)) +
+        (x.open ? ' <span class="still">spielt noch</span>' : "") + "</td></tr>";
+    }).join("");
   }
 
   // ---------- Spielreihenfolge ----------

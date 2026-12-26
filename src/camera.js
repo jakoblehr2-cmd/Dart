@@ -5,7 +5,7 @@ function DartCamera(api) {
   "use strict";
   var KEY = "dart-turnier-kamera", MAX = 1280, TICK = 110;
   var root = null, video, canvas, ctx, overlay, octx, stream = null, timer = null, wake = null;
-  var mode = "", vw = 0, vh = 0, pts = null, G = null, quality = 0, drag = -1;
+  var light = false, mode = "", vw = 0, vh = 0, pts = null, G = null, quality = 0, drag = -1;
   var small, sctx, lastSmall = null, calm = 0, busySince = 0;
   var stack = [], empty = null, prev = null, mine = null, dots = [], text = "", warn = false, pick = -1, pickM = 1, waiting = false, rounds = [], shots = [];
   var LABEL = ["20", "6", "3", "11"];
@@ -57,11 +57,19 @@ function DartCamera(api) {
     if (!root) return;
     if (waiting) commit();
     clearInterval(timer); timer = null;
-    if (stream) stream.getTracks().forEach(function (t) { t.stop(); }); stream = null;
+    if (stream) stream.getTracks().forEach(function (t) { t.stop(); }); stream = null; light = false;
     if (wake) { try { wake.release(); } catch (e) {} wake = null; }
     window.removeEventListener("mousemove", move); window.removeEventListener("mouseup", up); window.removeEventListener("resize", layout); document.removeEventListener("visibilitychange", visible);
     document.body.removeChild(root); root = null; G = null; empty = prev = mine = null; dots = []; shots = []; rounds = []; stack = []; pick = -1; waiting = false; vw = 0;
     api.closed();
+  }
+  // Handylicht: nur anbieten, wenn der Browser es steuern kann (nicht jedes iPhone/iOS)
+  function track() { return stream && stream.getVideoTracks()[0]; }
+  function hasLight() { var t = track(); try { return !!(t && t.getCapabilities && t.getCapabilities().torch); } catch (e) { return false; } }
+  function setLight(on) {
+    var t = track(); if (!t) return;
+    t.applyConstraints({ advanced: [{ torch: on }] }).then(function () { light = on; draw(); setTimeout(snap, 600); })
+      .catch(function () { info("Das Licht lässt sich hier nicht einschalten.", true); });
   }
   function lock() { try { if (navigator.wakeLock) navigator.wakeLock.request("screen").then(function (w) { wake = w; }).catch(function () {}); } catch (e) {} }
   function visible() { if (!root || document.hidden || !stream) return; lock(); var p = video.play(); if (p && p.catch) p.catch(function () {}); stack = []; calm = 0; }
@@ -223,6 +231,7 @@ function DartCamera(api) {
     if (a === "close") return close();
     if (a === "retry") { mode = "wait"; text = "Kamera startet …"; warn = false; draw(); return start(); }
     if (a === "snap") return snap();
+    if (a === "light") return setLight(!light);
     if (a === "run") return run();
     if (a === "calib") { if (waiting) commit(); return calibrate(); }
     if (a === "share") return share();
@@ -251,7 +260,7 @@ function DartCamera(api) {
     $("cam-top").innerHTML = h + (api.canSpeak ? btn("voice", api.voiceOn() ? "🔊" : "🔇", "x", ' aria-label="Punkte ansagen" aria-pressed="' + api.voiceOn() + '"') : "") + btn("close", "✕", "x", ' aria-label="Kamera schließen"');
     var m = '<div class="cam-msg' + (warn ? " warn" : "") + '" aria-live="polite">' + api.esc(st.done && mode === "run" ? st.note || "Spiel vorbei." : text) + "</div>";
     if (mode === "error") h = m + '<div class="cam-row">' + btn("retry", "Nochmal versuchen") + btn("close", "Von Hand zählen", "btn primary") + "</div>";
-    else if (mode === "calib") h = m + '<div class="cam-row">' + btn("snap", "Einrasten") + btn("run", "Los geht's", "btn primary", G ? "" : " disabled") + "</div>";
+    else if (mode === "calib") h = m + '<div class="cam-row">' + btn("snap", "Einrasten") + (hasLight() ? btn("light", light ? "Licht aus" : "Licht an", "btn", ' aria-pressed="' + light + '"') : "") + btn("run", "Los geht's", "btn primary", G ? "" : " disabled") + "</div>";
     else if (mode === "run" && st.done) h = m + '<div class="cam-row">' + btn("back", "Rückgängig") + btn("close", "Weiter", "btn primary") + "</div>";
     else if (mode === "run" && pick >= 0) {
       h = '<div class="cam-mods">' + [[1, "Single"], [2, "Double"], [3, "Triple"]].map(function (x) { return btn("mod", x[1], "", ' data-m="' + x[0] + '" aria-pressed="' + (pickM === x[0]) + '"'); }).join("") + '</div><div class="cam-pad">';

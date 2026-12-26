@@ -744,11 +744,16 @@
   // Ansage über die Sprachausgabe des Geräts
   var VOICE_KEY = "dart-turnier-ansage", canSpeak = !!(window.speechSynthesis && window.SpeechSynthesisUtterance), voice = false;
   try { voice = localStorage.getItem(VOICE_KEY) === "1"; } catch (e) {}
-  function say(text) {
+  // Je besser die Aufnahme, desto mehr geht der Ansager mit: [ab Punkten, Tonhöhe, Tempo, Lautstärke].
+  // Ganz oben wird langsamer gesprochen, so wie echte Caller die 180 langziehen.
+  var CALLER = [[180, 1.7, .7, 1], [140, 1.5, .85, 1], [100, 1.3, 1, 1], [60, 1.12, 1.05, .9], [0, 1, 1, .75]];
+  function say(text, pts) {
     if (!voice || !canSpeak) return;
+    var c = CALLER.filter(function (x) { return (pts || 0) >= x[0]; })[0];
     try {
       window.speechSynthesis.cancel();
-      var u = new SpeechSynthesisUtterance(String(text)); u.lang = "de-DE";
+      var u = new SpeechSynthesisUtterance(text + (c[0] >= 100 ? "!" : "")); u.lang = "de-DE";
+      u.pitch = c[1]; u.rate = c[2]; u.volume = c[3];
       window.speechSynthesis.speak(u);
     } catch (e) {}
   }
@@ -777,10 +782,15 @@
     if (L.rest[t] !== sum) return sum;
     return sum + (L.legs[t] + 1 >= L.firstTo ? ". Spiel gewonnen, " : ". Leg für ") + who;
   }
+  // Leg- und Spielgewinn wird immer gefeiert, Überworfen immer nüchtern gesagt
+  function sayVisit(L, bust) {
+    var sum = visitSum(L), won = !bust && L.rest[L.turn] === sum;
+    say(visitText(L, bust), bust ? 0 : won ? Math.max(sum, 140) : sum);
+  }
   function endVisit(bust, quiet) {
     var L = cur(), t = L.turn, sum = visitSum(L), who = L.names[t];
     if (!L.darts.length) snapshot(L);
-    if (!quiet) say(visitText(L, bust));
+    if (!quiet) sayVisit(L, bust);
     L.stats[t].visits++;
     var st = L.stats[t];
     function inc(k) { st[k] = (st[k] || 0) + 1; }
@@ -857,9 +867,9 @@
     add: function (d) { var L = cur(); if (L.done || L.darts.length > 2) return; if (!L.darts.length) snapshot(L); L.darts.push(d); note = null; save(); render(); },
     set: function (i, d) { var L = cur(); if (L.done) return; if (!L.darts.length) snapshot(L); L.darts[i] = d; note = null; save(); render(); },
     remove: function (i) { var L = cur(); L.darts.splice(i, 1); if (!L.darts.length) L.hist.pop(); save(); render(); },
-    announce: function () { var L = cur(); say(visitText(L, verdict(L).bust)); },
+    announce: function () { var L = cur(); sayVisit(L, verdict(L).bust); },
     commit: function () { var L = cur(); lastSum = visitSum(L); endVisit(verdict(L).bust, true); },
-    saySum: function () { say(lastSum); },
+    saySum: function () { say(lastSum, lastSum); },
     back: back, closed: render,
     share: saveFile
   });

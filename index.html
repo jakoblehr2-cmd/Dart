@@ -802,7 +802,7 @@ function DartCamera(api) {
   "use strict";
   var KEY = "dart-turnier-kamera", MAX = 1280, TICK = 110;
   var root = null, video, canvas, ctx, overlay, octx, stream = null, timer = null, wake = null;
-  var mode = "", vw = 0, vh = 0, pts = null, G = null, quality = 0, drag = -1;
+  var light = false, mode = "", vw = 0, vh = 0, pts = null, G = null, quality = 0, drag = -1;
   var small, sctx, lastSmall = null, calm = 0, busySince = 0;
   var stack = [], empty = null, prev = null, mine = null, dots = [], text = "", warn = false, pick = -1, pickM = 1, waiting = false, rounds = [], shots = [];
   var LABEL = ["20", "6", "3", "11"];
@@ -854,11 +854,19 @@ function DartCamera(api) {
     if (!root) return;
     if (waiting) commit();
     clearInterval(timer); timer = null;
-    if (stream) stream.getTracks().forEach(function (t) { t.stop(); }); stream = null;
+    if (stream) stream.getTracks().forEach(function (t) { t.stop(); }); stream = null; light = false;
     if (wake) { try { wake.release(); } catch (e) {} wake = null; }
     window.removeEventListener("mousemove", move); window.removeEventListener("mouseup", up); window.removeEventListener("resize", layout); document.removeEventListener("visibilitychange", visible);
     document.body.removeChild(root); root = null; G = null; empty = prev = mine = null; dots = []; shots = []; rounds = []; stack = []; pick = -1; waiting = false; vw = 0;
     api.closed();
+  }
+  // Handylicht: nur anbieten, wenn der Browser es steuern kann (nicht jedes iPhone/iOS)
+  function track() { return stream && stream.getVideoTracks()[0]; }
+  function hasLight() { var t = track(); try { return !!(t && t.getCapabilities && t.getCapabilities().torch); } catch (e) { return false; } }
+  function setLight(on) {
+    var t = track(); if (!t) return;
+    t.applyConstraints({ advanced: [{ torch: on }] }).then(function () { light = on; draw(); setTimeout(snap, 600); })
+      .catch(function () { info("Das Licht lässt sich hier nicht einschalten.", true); });
   }
   function lock() { try { if (navigator.wakeLock) navigator.wakeLock.request("screen").then(function (w) { wake = w; }).catch(function () {}); } catch (e) {} }
   function visible() { if (!root || document.hidden || !stream) return; lock(); var p = video.play(); if (p && p.catch) p.catch(function () {}); stack = []; calm = 0; }
@@ -1020,6 +1028,7 @@ function DartCamera(api) {
     if (a === "close") return close();
     if (a === "retry") { mode = "wait"; text = "Kamera startet …"; warn = false; draw(); return start(); }
     if (a === "snap") return snap();
+    if (a === "light") return setLight(!light);
     if (a === "run") return run();
     if (a === "calib") { if (waiting) commit(); return calibrate(); }
     if (a === "share") return share();
@@ -1048,7 +1057,7 @@ function DartCamera(api) {
     $("cam-top").innerHTML = h + (api.canSpeak ? btn("voice", api.voiceOn() ? "🔊" : "🔇", "x", ' aria-label="Punkte ansagen" aria-pressed="' + api.voiceOn() + '"') : "") + btn("close", "✕", "x", ' aria-label="Kamera schließen"');
     var m = '<div class="cam-msg' + (warn ? " warn" : "") + '" aria-live="polite">' + api.esc(st.done && mode === "run" ? st.note || "Spiel vorbei." : text) + "</div>";
     if (mode === "error") h = m + '<div class="cam-row">' + btn("retry", "Nochmal versuchen") + btn("close", "Von Hand zählen", "btn primary") + "</div>";
-    else if (mode === "calib") h = m + '<div class="cam-row">' + btn("snap", "Einrasten") + btn("run", "Los geht's", "btn primary", G ? "" : " disabled") + "</div>";
+    else if (mode === "calib") h = m + '<div class="cam-row">' + btn("snap", "Einrasten") + (hasLight() ? btn("light", light ? "Licht aus" : "Licht an", "btn", ' aria-pressed="' + light + '"') : "") + btn("run", "Los geht's", "btn primary", G ? "" : " disabled") + "</div>";
     else if (mode === "run" && st.done) h = m + '<div class="cam-row">' + btn("back", "Rückgängig") + btn("close", "Weiter", "btn primary") + "</div>";
     else if (mode === "run" && pick >= 0) {
       h = '<div class="cam-mods">' + [[1, "Single"], [2, "Double"], [3, "Triple"]].map(function (x) { return btn("mod", x[1], "", ' data-m="' + x[0] + '" aria-pressed="' + (pickM === x[0]) + '"'); }).join("") + '</div><div class="cam-pad">';
@@ -1809,11 +1818,16 @@ function DartCamera(api) {
   // Ansage über die Sprachausgabe des Geräts
   var VOICE_KEY = "dart-turnier-ansage", canSpeak = !!(window.speechSynthesis && window.SpeechSynthesisUtterance), voice = false;
   try { voice = localStorage.getItem(VOICE_KEY) === "1"; } catch (e) {}
-  function say(text) {
+  // Je besser die Aufnahme, desto mehr geht der Ansager mit: [ab Punkten, Tonhöhe, Tempo, Lautstärke].
+  // Ganz oben wird langsamer gesprochen, so wie echte Caller die 180 langziehen.
+  var CALLER = [[180, 1.7, .7, 1], [140, 1.5, .85, 1], [100, 1.3, 1, 1], [60, 1.12, 1.05, .9], [0, 1, 1, .75]];
+  function say(text, pts) {
     if (!voice || !canSpeak) return;
+    var c = CALLER.filter(function (x) { return (pts || 0) >= x[0]; })[0];
     try {
       window.speechSynthesis.cancel();
-      var u = new SpeechSynthesisUtterance(String(text)); u.lang = "de-DE";
+      var u = new SpeechSynthesisUtterance(text + (c[0] >= 100 ? "!" : "")); u.lang = "de-DE";
+      u.pitch = c[1]; u.rate = c[2]; u.volume = c[3];
       window.speechSynthesis.speak(u);
     } catch (e) {}
   }
@@ -1842,10 +1856,15 @@ function DartCamera(api) {
     if (L.rest[t] !== sum) return sum;
     return sum + (L.legs[t] + 1 >= L.firstTo ? ". Spiel gewonnen, " : ". Leg für ") + who;
   }
+  // Leg- und Spielgewinn wird immer gefeiert, Überworfen immer nüchtern gesagt
+  function sayVisit(L, bust) {
+    var sum = visitSum(L), won = !bust && L.rest[L.turn] === sum;
+    say(visitText(L, bust), bust ? 0 : won ? Math.max(sum, 140) : sum);
+  }
   function endVisit(bust, quiet) {
     var L = cur(), t = L.turn, sum = visitSum(L), who = L.names[t];
     if (!L.darts.length) snapshot(L);
-    if (!quiet) say(visitText(L, bust));
+    if (!quiet) sayVisit(L, bust);
     L.stats[t].visits++;
     var st = L.stats[t];
     function inc(k) { st[k] = (st[k] || 0) + 1; }
@@ -1922,9 +1941,9 @@ function DartCamera(api) {
     add: function (d) { var L = cur(); if (L.done || L.darts.length > 2) return; if (!L.darts.length) snapshot(L); L.darts.push(d); note = null; save(); render(); },
     set: function (i, d) { var L = cur(); if (L.done) return; if (!L.darts.length) snapshot(L); L.darts[i] = d; note = null; save(); render(); },
     remove: function (i) { var L = cur(); L.darts.splice(i, 1); if (!L.darts.length) L.hist.pop(); save(); render(); },
-    announce: function () { var L = cur(); say(visitText(L, verdict(L).bust)); },
+    announce: function () { var L = cur(); sayVisit(L, verdict(L).bust); },
     commit: function () { var L = cur(); lastSum = visitSum(L); endVisit(verdict(L).bust, true); },
-    saySum: function () { say(lastSum); },
+    saySum: function () { say(lastSum, lastSum); },
     back: back, closed: render,
     share: saveFile
   });

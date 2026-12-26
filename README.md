@@ -15,6 +15,7 @@ Kleine Web-App für den Dartabend. Auf dem Startbildschirm wählt man **Einzelsp
 - Feste Paarungen für Runde 1 (optional, auch wer das Freilos bekommt); der Rest wird ausgelost
 - Bei den Platzierungsspielen (Finale, Spiel um Platz …) im Zähler 301/501/701 und Single/Double Out wählbar, solange noch kein Dart geworfen ist
 - Vor dem ersten Dart wählbar, wer nach dem Ausbullen beginnt; auf Wunsch sagt der Zähler jede Aufnahme laut an (Lautsprecher-Knopf)
+- Kamera-Erkennung (Beta, 📷 im Zähler): Handy schräg (30–45°) vor die Scheibe stellen, 4 Punkte auf Doppel 20/6/3/11 ziehen, dann werden Darts erkannt, die Summe angesagt und nach dem Ziehen eingetragen; Darts per Tippen korrigierbar. Alles läuft auf dem Gerät, Bilder verlassen es nur über „Testbilder“. Bisher nur mit künstlich eingezeichneten Darts getestet
 - Punktezähler für 501/301 (Double oder Single Out): Dart für Dart eingeben (Single/Double/Triple), Aufnahme wird automatisch summiert, Rest und Checkout-Vorschlag live, Überwerfen-Erkennung, Legs, Schnitt, Rückgängig; passt ohne Scrollen auf einen Handybildschirm
 - Spielreihenfolge: alle offenen Spiele der Reihe nach (läuft / als Nächstes / bereit / wartet), gespielte Spiele aufklappbar
 - QR-Code für alle: Freunde scannen ihn, wählen ihren Namen und sehen live, wann sie dran sind, gegen wen und wie weit sie sind
@@ -23,4 +24,4 @@ Kleine Web-App für den Dartabend. Auf dem Startbildschirm wählt man **Einzelsp
 
 Einfach `index.html` im Browser öffnen.
 
-Quellcode liegt in `src/page.html` (Markup + CSS) und `src/app.js`. `./build.sh` erzeugt daraus `index.html` und `dist/artifact.html`.
+Quellcode liegt in `src/page.html` (Markup + CSS), `src/vision.js` (Bilderkennung), `src/camera.js` (Kamera-Ansicht) und `src/app.js`. `./build.sh` erzeugt daraus `index.html` und `dist/artifact.html`.

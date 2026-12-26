@@ -302,15 +302,19 @@
   }
   function saveAlbum() {
     var data = JSON.stringify({ app: "dart-turnier-fotos", v: 1, fotos: book });
-    var name = "dart-fotos.json";
+    saveFile("dart-fotos.json", data, "Dart-Fotos");
+  }
+  // Datei teilen (iPhone) oder herunterladen
+  function saveFile(name, data, title) {
     try {
       if (window.File && navigator.canShare && navigator.share) {
         var f = new File([data], name, { type: "application/json" });
-        if (navigator.canShare({ files: [f] })) return navigator.share({ files: [f], title: "Dart-Fotos" }).catch(function () {});
+        if (navigator.canShare({ files: [f] })) return navigator.share({ files: [f], title: title || name }).catch(function () {});
       }
     } catch (e) {}
     var a = document.createElement("a");
-    a.href = "data:application/json;charset=utf-8," + encodeURIComponent(data);
+    try { a.href = URL.createObjectURL(new Blob([data], { type: "application/json" })); }
+    catch (e) { a.href = "data:application/json;charset=utf-8," + encodeURIComponent(data); }
     a.download = name; document.body.appendChild(a); a.click(); document.body.removeChild(a);
   }
   function loadAlbum(file) {
@@ -757,15 +761,26 @@
     if (n === 25 && d.m === 3) return;
     if (!L.darts.length) snapshot(L);
     L.darts.push(d); L.mod = 1; note = null;
-    var nr = L.rest[L.turn] - visitSum(L), dbl = lDouble(L);
-    var bust = nr < 0 || (dbl && nr === 1) || (nr === 0 && dbl && d.m !== 2);
-    if (bust || nr === 0 || L.darts.length === 3) return endVisit(bust);
+    var v = verdict(L);
+    if (v.end) return endVisit(v.bust);
     save(); render();
   }
-  function endVisit(bust) {
+  // Stand der laufenden Aufnahme: überworfen, gecheckt oder drei Darts voll?
+  function verdict(L) {
+    var d = L.darts[L.darts.length - 1], nr = L.rest[L.turn] - visitSum(L), dbl = lDouble(L);
+    var bust = !!d && (nr < 0 || (dbl && nr === 1) || (nr === 0 && dbl && d.m !== 2));
+    return { bust: bust, won: !!d && !bust && nr === 0, end: bust || (!!d && nr === 0) || L.darts.length === 3 };
+  }
+  function visitText(L, bust) {
+    var t = L.turn, sum = visitSum(L), who = L.names[t];
+    if (bust) return "Überworfen";
+    if (L.rest[t] !== sum) return sum;
+    return sum + (L.legs[t] + 1 >= L.firstTo ? ". Spiel gewonnen, " : ". Leg für ") + who;
+  }
+  function endVisit(bust, quiet) {
     var L = cur(), t = L.turn, sum = visitSum(L), who = L.names[t];
     if (!L.darts.length) snapshot(L);
-    var won = !bust && L.rest[t] === sum;
+    if (!quiet) say(visitText(L, bust));
     L.stats[t].visits++;
     var st = L.stats[t];
     function inc(k) { st[k] = (st[k] || 0) + 1; }
@@ -805,7 +820,6 @@
         writeResult(L);
       } else L.turn = 1 - t;
     }
-    say(bust ? "Überworfen" : L.done ? sum + ". Spiel gewonnen, " + who : won ? sum + ". Leg für " + who : sum);
     L.darts = []; L.mod = 1;
     keepStats(L);
     save(); render();
@@ -830,6 +844,30 @@
     save(); render();
   }
 
+  // ---------- Kamera-Erkennung ----------
+  // Die Kamera schreibt in dieselbe Aufnahme (L.darts) wie die Tasten. Abgeschlossen wird erst,
+  // wenn die Darts gezogen sind, damit man falsch Erkanntes vorher korrigieren kann.
+  var lastSum = 0, cam = DartCamera({
+    esc: esc, label: dLabel, say: say, canSpeak: canSpeak,
+    voiceOn: function () { return voice; }, voice: toggleVoice,
+    state: function () {
+      var L = cur(); if (!L || !L.open) return null;
+      var v = verdict(L); return { names: L.names, legs: L.legs, rest: L.rest, turn: L.turn, done: L.done, darts: L.darts, sum: visitSum(L), end: !L.done && v.end, bust: v.bust, won: v.won, note: note && note.t };
+    },
+    add: function (d) { var L = cur(); if (L.done || L.darts.length > 2) return; if (!L.darts.length) snapshot(L); L.darts.push(d); note = null; save(); render(); },
+    set: function (i, d) { var L = cur(); if (L.done) return; if (!L.darts.length) snapshot(L); L.darts[i] = d; note = null; save(); render(); },
+    remove: function (i) { var L = cur(); L.darts.splice(i, 1); if (!L.darts.length) L.hist.pop(); save(); render(); },
+    announce: function () { var L = cur(); say(visitText(L, verdict(L).bust)); },
+    commit: function () { var L = cur(); lastSum = visitSum(L); endVisit(verdict(L).bust, true); },
+    saySum: function () { say(lastSum); },
+    back: back, closed: render,
+    share: saveFile
+  });
+  function toggleVoice() {
+    voice = !voice; try { localStorage.setItem(VOICE_KEY, voice ? "1" : "0"); } catch (err) {}
+    if (voice) say("Ansage an"); else if (canSpeak) window.speechSynthesis.cancel();
+  }
+
   function renderCounter(T) {
     var L = cur();
     if (!L || !L.open) return "";
@@ -844,6 +882,7 @@
     var h = '<div class="ov" role="dialog" aria-modal="true" aria-label="Punktezähler"><div class="sheet">';
     h += '<div class="sheet-head"><div class="eyebrow">' + title + " · " + esc(L.mode) + " · First to " + L.firstTo + "</div>" +
       (canSpeak ? '<button class="x snd" id="c-voice" aria-pressed="' + voice + '" aria-label="Punkte ansagen">' + (voice ? "🔊" : "🔇") + "</button>" : "") +
+      (L.done ? "" : '<button class="x" id="c-cam" aria-label="Mit Kamera zählen">📷</button>') +
       '<button class="x" id="c-close" aria-label="Zähler schließen">✕</button></div>';
     if (freshMatch(L)) {
       h += '<div class="cmode"><span>Ausgebullt – wer beginnt?</span>' + seg("data-first", [[0, esc(L.names[0])], [1, esc(L.names[1])]], L.turn) + "</div>";
@@ -991,6 +1030,7 @@
     var L = cur();
     var ov = showQR || (role === "org" && L && L.open && (S.screen === "single" || (S.screen === "tournament" && S.phase === "run")));
     document.documentElement.style.overflow = ov ? "hidden" : "";
+    if (cam.isOpen()) cam.draw();
   }
   function go(screen) { S.screen = screen; showQR = false; note = null; save(); render(); window.scrollTo(0, 0); }
 
@@ -1039,8 +1079,7 @@
     if (t.dataset.dart) return addDart(+t.dataset.dart);
     if (t.dataset.mod && cur()) { var L = cur(); L.mod = L.mod === +t.dataset.mod ? 1 : +t.dataset.mod; save(); return render(); }
     if (t.id === "c-voice") {
-      voice = !voice; try { localStorage.setItem(VOICE_KEY, voice ? "1" : "0"); } catch (err) {}
-      if (voice) say("Ansage an"); else if (canSpeak) window.speechSynthesis.cancel();
+      toggleVoice();
       return render();
     }
     if (t.dataset.first && cur() && freshMatch(cur())) {
@@ -1053,6 +1092,7 @@
       setMatchMode(CL, t.dataset.cm ? +t.dataset.cm : lStart(CL), t.dataset.cout || (lDouble(CL) ? "Double" : "Single"));
       save(); return render();
     }
+    if (t.id === "c-cam") { if (canSpeak && !voice) toggleVoice(); return cam.open(); }
     if (t.id === "c-ok") return endVisit(false);
     if (t.id === "c-close") { cur().open = false; if (cur().done) setCur(null); save(); return render(); }
     if (t.id === "c-done") { if (S.screen !== "single") S.liveId = null; setCur(null); note = null; save(); return render(); }
@@ -1122,6 +1162,7 @@
     }
   });
   document.addEventListener("keydown", function (e) {
+    if (cam.isOpen()) { if (e.key === "Escape") cam.close(); return; }
     var L = role === "org" ? cur() : null;
     if (L && !showQR && L.open && !L.done && (S.screen === "single" || S.phase === "run")) {
       if (e.key === "Backspace") { e.preventDefault(); return back(); }

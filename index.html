@@ -307,6 +307,49 @@ select, .txt { border: 1px solid var(--line); background: var(--bg); border-radi
 .resume { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; background: var(--green-soft); border: 1px solid var(--green); border-radius: 12px; padding: 10px 14px; }
 .loading { display: flex; gap: 12px; align-items: center; color: var(--muted); }
 
+/* Kamera-Erkennung: immer dunkel, damit das Bild gut zu sehen ist */
+#cam { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 30; background: #0b0e0c; color: #f3f6f1; display: flex; flex-direction: column;
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px); }
+.cam-top { display: flex; align-items: stretch; padding: 8px 8px 8px 4px; flex: none; }
+.cam-top > * { margin-left: 6px; }
+.cam-top .x { background: #1b221d; border-color: #38423a; width: 44px; height: auto; min-height: 44px; }
+.cam-pl { flex: 1; min-width: 0; border: 2px solid #2d362f; border-radius: 10px; padding: 2px 10px 4px; background: #151b17; }
+.cam-pl.on { border-color: #f0505c; }
+.cam-pl span { display: block; font-size: .8rem; color: #b3beb4; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cam-pl b { font-family: var(--font-display); font-size: 2rem; line-height: 1; font-variant-numeric: tabular-nums; }
+.cam-view { position: relative; flex: 1; min-height: 0; overflow: hidden; background: #000; }
+.cam-view video, .cam-view canvas { position: absolute; top: 0; left: 0; }
+.cam-view canvas { touch-action: none; }
+.cam-bot { flex: none; padding: 8px 10px 10px; width: 100%; max-width: 560px; margin: 0 auto; }
+.cam-msg { min-height: 1.4em; text-align: center; font-weight: 600; margin-bottom: 8px; color: #8fe3b0; }
+.cam-msg.warn { color: #ffc83c; }
+.cam-row { display: flex; }
+.cam-row .btn { flex: 1; background: #1b221d; border-color: #38423a; padding: 12px 6px; }
+.cam-row .btn + .btn { margin-left: 8px; }
+.cam-row .btn.primary { background: #c11d2c; border-color: #c11d2c; }
+.cam-row .btn[disabled], .cam-pad button[disabled] { opacity: .4; }
+.cam-darts { display: flex; align-items: center; margin-bottom: 8px; }
+.cam-slot { flex: 1; min-width: 0; min-height: 54px; margin-right: 6px; border: 1px dashed #4a564c; border-radius: 10px; background: transparent; color: #97a399; font-family: var(--font-display); font-size: 1.1rem; }
+.cam-slot.f { border-style: solid; background: #1b221d; color: #fff; font-size: 1.6rem; line-height: 1; }
+.cam-slot.u { border-color: #ffc83c; }
+.cam-slot small { display: block; font-family: var(--font-body); font-size: .7rem; color: #ffc83c; }
+.cam-darts .sum { flex: none; min-width: 2.2em; text-align: right; font-family: var(--font-display); font-size: 2.2rem; font-variant-numeric: tabular-nums; }
+.cam-mods { display: flex; margin: 0 -3px 6px; }
+.cam-mods button, .cam-pad button { border: 1px solid #38423a; background: #1b221d; color: #f3f6f1; border-radius: 8px; font-weight: 600; min-height: 42px; }
+.cam-mods button { flex: 1; margin: 0 3px; }
+.cam-mods button[aria-pressed="true"] { background: #c11d2c; border-color: #c11d2c; }
+.cam-pad { display: grid; grid-template-columns: repeat(6, 1fr); grid-gap: 6px; gap: 6px; }
+.cam-pad .wide { grid-column: span 2; font-size: .9rem; }
+.cam-pad button:nth-child(23) { grid-column: 5 / span 2; }
+.cam-pad button:nth-child(24) { grid-column: 1 / -1; }
+@media (orientation: landscape) and (max-height: 520px) {
+  #cam { display: grid; grid-template-columns: minmax(0, 1fr) 320px; grid-template-rows: auto minmax(0, 1fr); }
+  .cam-view { grid-column: 1; grid-row: 1 / span 2; }
+  .cam-top { grid-column: 2; grid-row: 1; }
+  .cam-bot { grid-column: 2; grid-row: 2; overflow-y: auto; }
+  .cam-pad button { min-height: 34px; }
+}
+
 /* Kleine Bildschirme (z. B. iPhone SE 1. Generation): Zähler kompakter, damit alles ohne Scrollen passt */
 @media (max-height: 620px) {
   .sheet { gap: 6px; }
@@ -367,6 +410,659 @@ select, .txt { border: 1px solid var(--line); background: var(--bg); border-radi
 
 <script type="application/json" id="shared">null</script>
 <script>
+// Wurferkennung: reine Bildrechnung ohne DOM, damit sie sich in Node testen lässt.
+// Brettkoordinaten in mm: Ursprung = Bull, x nach rechts, y nach unten, 20 oben.
+var DartVision = (function () {
+  "use strict";
+  var ORDER = [20, 1, 18, 4, 13, 6, 10, 15, 2, 17, 3, 19, 7, 16, 8, 11, 14, 9, 12, 5];
+  // Genormte Steeldart-Maße (Radien der Drahtmitten)
+  var R = { bull: 6.35, ring: 15.9, t0: 99, t1: 107, d0: 162, d1: 170 };
+  // Punkte, die beim Ausrichten angetippt werden: Mitte von Doppel 20, 6, 3 und 11
+  var ANCHORS = [[0, -166], [166, 0], [0, 166], [-166, 0]];
+
+  function solve(A, b) {
+    var n = b.length, i, j, k;
+    for (i = 0; i < n; i++) {
+      var p = i;
+      for (j = i + 1; j < n; j++) if (Math.abs(A[j][i]) > Math.abs(A[p][i])) p = j;
+      if (Math.abs(A[p][i]) < 1e-12) return null;
+      var t = A[i]; A[i] = A[p]; A[p] = t; t = b[i]; b[i] = b[p]; b[p] = t;
+      for (j = i + 1; j < n; j++) {
+        var f = A[j][i] / A[i][i];
+        for (k = i; k < n; k++) A[j][k] -= f * A[i][k];
+        b[j] -= f * b[i];
+      }
+    }
+    var x = [];
+    for (i = n - 1; i >= 0; i--) { var s = b[i]; for (k = i + 1; k < n; k++) s -= A[i][k] * x[k]; x[i] = s / A[i][i]; }
+    return x;
+  }
+  // Projektive Abbildung Brett -> Bild aus vier Punktpaaren
+  function homography(src, dst) {
+    var A = [], b = [];
+    for (var i = 0; i < 4; i++) {
+      var x = src[i][0] / 170, y = src[i][1] / 170, u = dst[i][0], v = dst[i][1];
+      A.push([x, y, 1, 0, 0, 0, -u * x, -u * y]); b.push(u);
+      A.push([0, 0, 0, x, y, 1, -v * x, -v * y]); b.push(v);
+    }
+    var h = solve(A, b);
+    return h && [h[0] / 170, h[1] / 170, h[2], h[3] / 170, h[4] / 170, h[5], h[6] / 170, h[7] / 170, 1];
+  }
+  function apply(h, x, y) {
+    var w = h[6] * x + h[7] * y + h[8];
+    return [(h[0] * x + h[1] * y + h[2]) / w, (h[3] * x + h[4] * y + h[5]) / w];
+  }
+  function invert(m) {
+    var a = m[4] * m[8] - m[5] * m[7], b = m[5] * m[6] - m[3] * m[8], c = m[3] * m[7] - m[4] * m[6];
+    var d = m[0] * a + m[1] * b + m[2] * c;
+    return [a / d, (m[2] * m[7] - m[1] * m[8]) / d, (m[1] * m[5] - m[2] * m[4]) / d,
+            b / d, (m[0] * m[8] - m[2] * m[6]) / d, (m[2] * m[3] - m[0] * m[5]) / d,
+            c / d, (m[1] * m[6] - m[0] * m[7]) / d, (m[0] * m[4] - m[1] * m[3]) / d];
+  }
+
+  // Feld an einer Brettposition; edge = Abstand in mm zum nächsten Draht (klein = unsicher)
+  function score(x, y) {
+    var r = Math.sqrt(x * x + y * y);
+    if (r <= R.bull) return { m: 2, n: 25, edge: R.bull - r };
+    if (r <= R.ring) return { m: 1, n: 25, edge: Math.min(r - R.bull, R.ring - r) };
+    if (r > R.d1) return { m: 1, n: 0, edge: r - R.d1 };
+    var a = Math.atan2(x, -y) * 180 / Math.PI + 369, k = Math.floor(a / 18) % 20, off = a % 18;
+    var side = r * Math.sin(Math.min(off, 18 - off) * Math.PI / 180);
+    var m = r > R.d0 ? 2 : r > R.t0 && r <= R.t1 ? 3 : 1;
+    var edge = Math.min(side, Math.abs(r - R.ring), Math.abs(r - R.t0), Math.abs(r - R.t1), Math.abs(r - R.d0), Math.abs(r - R.d1));
+    return { m: m, n: ORDER[k], edge: edge };
+  }
+
+  // ---------- Ausrichten ----------
+  // Rot-Grün-Anteil, weichgezeichnet; die farbigen Ringe heben sich darin klar ab.
+  function chroma(img, rad) {
+    var w = img.width, h = img.height, d = img.data, n = w * h, c = new Float32Array(n), i;
+    for (i = 0; i < n; i++) { var r = d[i * 4], g = d[i * 4 + 1], b = d[i * 4 + 2]; c[i] = (r - g) / (r + g + b + 60); }
+    return blur(blur(c, w, h, rad), w, h, rad);
+  }
+  function blur(a, w, h, rad) {
+    rad = Math.max(1, Math.round(rad));
+    var t = new Float32Array(a.length), o = new Float32Array(a.length), x, y, s, k = 2 * rad + 1;
+    for (y = 0; y < h; y++) {
+      s = 0; for (x = -rad; x <= rad; x++) s += a[y * w + Math.max(0, Math.min(w - 1, x))];
+      for (x = 0; x < w; x++) { t[y * w + x] = s / k; s += a[y * w + Math.min(w - 1, x + rad + 1)] - a[y * w + Math.max(0, x - rad)]; }
+    }
+    for (x = 0; x < w; x++) {
+      s = 0; for (y = -rad; y <= rad; y++) s += t[Math.max(0, Math.min(h - 1, y)) * w + x];
+      for (y = 0; y < h; y++) { o[y * w + x] = s / k; s += t[Math.min(h - 1, y + rad + 1) * w + x] - t[Math.max(0, y - rad) * w + x]; }
+    }
+    return o;
+  }
+  var SAMPLES = (function () {
+    var s = [], k, j;
+    for (k = 0; k < 20; k++) {
+      var sign = k % 2 ? -1 : 1; // 20 ist schwarz mit roten Ringen, 1 hell mit grünen usw.
+      [-6, -2, 2, 6].forEach(function (o) {
+        var a = (k * 18 + o) * Math.PI / 180;
+        [103, 166].forEach(function (r) { s.push([r * Math.sin(a), -r * Math.cos(a), sign]); });
+        [93, 113, 156, 176].forEach(function (r) { s.push([r * Math.sin(a), -r * Math.cos(a), 0]); });
+      });
+    }
+    for (j = 0; j < 8; j++) { var b = j * Math.PI / 4; s.push([11 * Math.sin(b), 11 * Math.cos(b), -1]); s.push([3 * Math.sin(b), 3 * Math.cos(b), 1]); }
+    return s;
+  })();
+  // Wie gut passt das Raster? Hell/dunkel spielt keine Rolle, nur Rot gegen Grün an den Ringen.
+  function fit(c, w, h, H) {
+    var red = 0, nr = 0, green = 0, ng = 0, off = 0, no = 0, seen = 0;
+    for (var i = 0; i < SAMPLES.length; i++) {
+      var s = SAMPLES[i], z = H[6] * s[0] + H[7] * s[1] + H[8];
+      var x = (H[0] * s[0] + H[1] * s[1] + H[2]) / z, y = (H[3] * s[0] + H[4] * s[1] + H[5]) / z;
+      if (!(x >= 1 && y >= 1 && x < w - 2 && y < h - 2)) continue;
+      var x0 = x | 0, y0 = y | 0, fx = x - x0, fy = y - y0, p = y0 * w + x0;
+      var v = (c[p] * (1 - fx) + c[p + 1] * fx) * (1 - fy) + (c[p + w] * (1 - fx) + c[p + w + 1] * fx) * fy;
+      seen++;
+      if (s[2] > 0) { red += v; nr++; } else if (s[2] < 0) { green += v; ng++; } else { off += v; no++; }
+    }
+    if (nr < 20 || ng < 20 || no < 40) return -1;
+    red /= nr; green /= ng; off /= no;
+    // Beide Farben müssen sich von der Umgebung abheben, sonst gewinnt eine schiefe Lage
+    return (Math.min(red - off, .35) + Math.min(off - green, .35)) * (.5 + .5 * seen / SAMPLES.length);
+  }
+  // Vier grob getippte Punkte auf das echte Raster einrasten
+  function refine(img, pts) {
+    var w = img.width, h = img.height, p = pts.map(function (q) { return q.slice(); });
+    var size = Math.max(Math.abs(p[1][0] - p[3][0]) + Math.abs(p[1][1] - p[3][1]), Math.abs(p[2][1] - p[0][1]) + Math.abs(p[2][0] - p[0][0]));
+    var best = -9, H = null;
+    [[.02, .035], [.01, .015], [.005, .005]].forEach(function (lv) {
+      var c = chroma(img, size * lv[0] / 2), step = size * lv[1], min = size * lv[1] / 12;
+      function val(q) { var t = homography(ANCHORS, q); return t ? fit(c, w, h, t) : -9; }
+      best = val(p);
+      // Erst als Ganzes schieben/skalieren/drehen, dann jede Ecke einzeln
+      var moves = [];
+      function add(f) { moves.push(f); moves.push(function (q, s) { return f(q, -s); }); }
+      add(function (q, s) { return q.map(function (a) { return [a[0] + s, a[1]]; }); });
+      add(function (q, s) { return q.map(function (a) { return [a[0], a[1] + s]; }); });
+      function mid(q) { return [(q[0][0] + q[1][0] + q[2][0] + q[3][0]) / 4, (q[0][1] + q[1][1] + q[2][1] + q[3][1]) / 4]; }
+      add(function (q, s) { var m = mid(q), f = 1 + 2 * s / size; return q.map(function (a) { return [m[0] + (a[0] - m[0]) * f, m[1] + (a[1] - m[1]) * f]; }); });
+      add(function (q, s) { var m = mid(q), t = 2 * s / size; return q.map(function (a) { return [a[0] - (a[1] - m[1]) * t, a[1] + (a[0] - m[0]) * t]; }); });
+      [0, 1, 2, 3].forEach(function (i) { [0, 1].forEach(function (ax) {
+        add(function (q, s) { return q.map(function (a, j) { a = a.slice(); if (j === i) a[ax] += s; return a; }); });
+      }); });
+      for (var it = 0; it < 400 && step > min; it++) {
+        var hit = false;
+        for (var k = 0; k < moves.length; k++) {
+          var q = moves[k](p, step), v = val(q);
+          if (v > best + 1e-6) { best = v; p = q; hit = true; }
+        }
+        if (!hit) step /= 1.6;
+      }
+      H = homography(ANCHORS, p);
+    });
+    return { pts: p, H: H, quality: best };
+  }
+
+  // ---------- Kameralage ----------
+  // Aus der Abbildung folgt, wohin ein senkrecht steckender Dart im Bild zeigt. Damit ist klar,
+  // welches Ende des Flecks die Spitze ist.
+  function pose(H, w, h) {
+    var cx = w / 2, cy = h / 2, L = Math.max(w, h);
+    var a = [H[0] - cx * H[6], H[3] - cy * H[6], H[6]], b = [H[1] - cx * H[7], H[4] - cy * H[7], H[7]];
+    // Brennweite aus der Bedingung, dass die Brettachsen senkrecht und gleich lang sind
+    var p1 = a[2] * b[2], q1 = -(a[0] * b[0] + a[1] * b[1]);
+    var p2 = a[2] * a[2] - b[2] * b[2], q2 = -(a[0] * a[0] + a[1] * a[1] - b[0] * b[0] - b[1] * b[1]);
+    var den = p1 * p1 + p2 * p2, g = den ? (p1 * q1 + p2 * q2) / den : 0; // g = f²
+    var f = g > 0 ? Math.sqrt(g) : 0;
+    if (!(f > .55 * L && f < 1.2 * L)) f = .77 * L;
+    a = [a[0] / f, a[1] / f, a[2]]; b = [b[0] / f, b[1] / f, b[2]];
+    var na = Math.sqrt(a[0] * a[0] + a[1] * a[1] + a[2] * a[2]), nb = Math.sqrt(b[0] * b[0] + b[1] * b[1] + b[2] * b[2]), n = (na + nb) / 2;
+    var c = [(a[1] * b[2] - a[2] * b[1]) / n, (a[2] * b[0] - a[0] * b[2]) / n, (a[0] * b[1] - a[1] * b[0]) / n];
+    if (c[2] > 0) c = [-c[0], -c[1], -c[2]];
+    var z = [f * c[0] + cx * c[2], f * c[1] + cy * c[2], c[2]];
+    // Blickwinkel zur Brettachse in Grad: 0 = genau von vorn
+    var t = [(H[2] - cx) / f, (H[5] - cy) / f, 1], nt = Math.sqrt(t[0] * t[0] + t[1] * t[1] + 1);
+    var tilt = Math.acos(Math.min(1, Math.abs(c[0] * t[0] + c[1] * t[1] + c[2]) / (n * nt))) * 180 / Math.PI;
+    return { f: f, z: z, tilt: tilt };
+  }
+  // Bildpunkt zu einer Stelle z mm vor dem Brett
+  function lift(H, P, x, y, z) {
+    var w = H[6] * x + H[7] * y + H[8] + z * P.z[2];
+    return [(H[0] * x + H[1] * y + H[2] + z * P.z[0]) / w, (H[3] * x + H[4] * y + H[5] + z * P.z[1]) / w];
+  }
+
+  // Alles, was sich während eines Spiels nicht ändert: Ausschnitt, Maßstab, Lage
+  function setup(H, w, h) {
+    var P = pose(H, w, h), x0 = w, y0 = h, x1 = 0, y1 = 0;
+    for (var k = 0; k < 24; k++) [[205, 0], [185, 150]].forEach(function (q) {
+      var a = k * Math.PI / 12, p = lift(H, P, q[0] * Math.sin(a), q[0] * Math.cos(a), q[1]);
+      x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]);
+    });
+    x0 = Math.max(0, Math.floor(x0)); y0 = Math.max(0, Math.floor(y0)); x1 = Math.min(w, Math.ceil(x1)); y1 = Math.min(h, Math.ceil(y1));
+    var l = apply(H, -170, 0), r = apply(H, 170, 0), t = apply(H, 0, -170), b = apply(H, 0, 170);
+    var px = (Math.sqrt(Math.pow(r[0] - l[0], 2) + Math.pow(r[1] - l[1], 2)) + Math.sqrt(Math.pow(t[0] - b[0], 2) + Math.pow(t[1] - b[1], 2))) / 680;
+    return { H: H, inv: invert(H), P: P, tilt: P.tilt, px: px, zoom: 1.2, box: { x: x0, y: y0, w: Math.max(1, x1 - x0), h: Math.max(1, y1 - y0) } };
+  }
+
+  // ---------- Darts finden ----------
+  function median(a) { a.sort(function (x, y) { return x - y; }); return a.length ? a[a.length >> 1] : 0; }
+  function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+
+  var W_SH = .5, W_LEN = 2, W_GAP = .03;
+  // Was hat sich zwischen zwei Ausschnitten (RGBA) geändert? Gleicht vorher Helligkeit und kleines
+  // Wackeln an. Ergebnis je Pixel: ev = Hinweis auf einen Dart (+1 klar verändert ... -1 klar unverändert).
+  // Dunkler Dart auf schwarzem Feld ist kaum zu sehen, dort zählt "unverändert" deshalb fast nichts.
+  function difference(ref, cur, w, h) {
+    var n = w * h, i, c, x, y, g = [1, 1, 1], st = Math.max(1, Math.floor(n / 6000));
+    for (c = 0; c < 3; c++) {
+      var q = []; for (i = 0; i < n; i += st) if (ref[i * 4 + c] > 25 && ref[i * 4 + c] < 245) q.push(cur[i * 4 + c] / ref[i * 4 + c]);
+      if (q.length > 50) g[c] = clamp(median(q), .6, 1.6);
+    }
+    // Restversatz in Bruchteilen eines Pixels schätzen (Grünkanal), Darts selbst als Ausreißer weglassen
+    var sx = 0, sy = 0;
+    for (var it = 0; it < 2; it++) {
+      var a = 0, b = 0, d = 0, e = 0, f = 0;
+      for (y = 3; y < h - 3; y += 2) for (x = 3 + (y >> 1 & 1); x < w - 3; x += 2) {
+        i = (y * w + x) * 4 + 1;
+        var gx = (ref[i + 4] - ref[i - 4]) / 2, gy = (ref[i + 4 * w] - ref[i - 4 * w]) / 2, m = gx * gx + gy * gy;
+        if (m < 60) continue;
+        var r = cur[i] / g[1] - ref[i] + sx * gx + sy * gy; if (r > 28 || r < -28) continue;
+        a += gx * gx; b += gx * gy; d += gy * gy; e += gx * r; f += gy * r;
+      }
+      var det = a * d - b * b; if (det < 1) break;
+      sx = clamp(sx - (d * e - b * f) / det, -1.5, 1.5); sy = clamp(sy - (a * f - b * e) / det, -1.5, 1.5);
+    }
+    // cur(x) ~ ref(x - s): Differenz je Kanal, dann 3x3 mitteln
+    var dif = [new Float32Array(n), new Float32Array(n), new Float32Array(n)], edge = new Float32Array(n);
+    for (y = 1; y < h - 1; y++) for (x = 1; x < w - 1; x++) {
+      i = y * w + x; var j = i * 4, big = 0;
+      for (c = 0; c < 3; c++) {
+        var hx = (ref[j + 4 + c] - ref[j - 4 + c]) / 2, hy = (ref[j + 4 * w + c] - ref[j - 4 * w + c]) / 2;
+        dif[c][i] = cur[j + c] / g[c] - ref[j + c] + sx * hx + sy * hy;
+        hx = Math.abs(hx) + Math.abs(hy); if (hx > big) big = hx;
+      }
+      edge[i] = big;
+    }
+    for (c = 0; c < 3; c++) dif[c] = blur(dif[c], w, h, 1);
+    edge = blur(edge, w, h, 1);
+    var ab = new Float32Array(n), s = [];
+    for (i = 0; i < n; i++) ab[i] = Math.max(Math.abs(dif[0][i]), Math.abs(dif[1][i]), Math.abs(dif[2][i]));
+    for (i = 0; i < n; i += st) if (edge[i] < 12) s.push(ab[i]);
+    var sig = Math.max(1.6, median(s) * 1.1), ev = new Float32Array(n), ax = new Float32Array(n), shade = new Uint8Array(n), strong = 0;
+    for (y = 2; y < h - 2; y++) for (x = 2; x < w - 2; x++) {
+      i = y * w + x; j = i * 4;
+      var z = ab[i] / Math.sqrt(sig * sig + .03 * edge[i] * edge[i]);
+      var l = (ref[j] + ref[j + 1] + ref[j + 2]) / 3;
+      if (z < 2.5) { ax[i] = ev[i] = (z / 2.5 - 1) * clamp((l - 25) / 90, .06, 1); continue; }
+      ax[i] = ev[i] = Math.min(1, (z - 2.5) / 5);
+      // Schatten: alle Farben gleichmäßig dunkler
+      var r1 = (ref[j] + dif[0][i] + 5) / (ref[j] + 5), r2 = (ref[j + 1] + dif[1][i] + 5) / (ref[j + 1] + 5), r3 = (ref[j + 2] + dif[2][i] + 5) / (ref[j + 2] + 5);
+      var hi = Math.max(r1, r2, r3), lo = Math.min(r1, r2, r3);
+      if (hi < 1 && lo > .3 && hi - lo < .17) { shade[i] = 1; ax[i] *= W_SH; ev[i] *= .12; } // auf der Dartachse kann es auch ein dunkler Schaft sein
+      else if (ab[i] > 14 && z > 5) strong++;
+    }
+    return { ev: ev, ax: ax, shade: shade, strong: strong, sig: sig, shift: [sx, sy], w: w, h: h };
+  }
+
+  // Dartmodell: Spitze (x, y) auf dem Brett, Neigung (a, b) = seitlicher Versatz je mm Abstand,
+  // L = Abstand Spitze - Flightmitte. Bewertet, wie gut das zu den geänderten Pixeln passt.
+  var TILT = .15, LEN = 130, W_SIDE = 1, W_PAST = 2;
+  function judge(D, G, x, y, a, b, L) {
+    var ox = G.box.x, oy = G.box.y, w = D.w, h = D.h, ev = D.ev, i, k, p, q, s = 0;
+    var t = lift(G.H, G.P, x, y, 0), u = lift(G.H, G.P, x + a * 100, y + b * 100, 100);
+    var dx = u[0] - t[0], dy = u[1] - t[1], len = Math.sqrt(dx * dx + dy * dy) || 1; dx /= len; dy /= len;
+    function val(X, Y, m) { X = Math.round(X - ox); Y = Math.round(Y - oy); return X < 2 || Y < 2 || X >= w - 2 || Y >= h - 2 ? 0 : (m || ev)[Y * w + X]; }
+    // Schaft in 3-mm-Schritten; quer drei Proben, die beste zählt
+    var o = Math.max(1, 1.1 * G.px), shaft = 0, side = 0, o2 = 6.5 * G.px * G.zoom;
+    for (i = 1; i <= 35; i++) {
+      p = lift(G.H, G.P, x + a * i * 3, y + b * i * 3, i * 3);
+      q = val(p[0], p[1], D.ax); var q1 = val(p[0] - dy * o, p[1] + dx * o, D.ax), q2 = val(p[0] + dy * o, p[1] - dx * o, D.ax);
+      shaft += i <= 9 ? Math.max(q, (q1 + q) / 2, (q2 + q) / 2) : (q + q1 + q2) / 3;
+      // Der Schaft ist schmal: direkt daneben darf sich nichts geändert haben
+      if (i <= 29) side += Math.max(0, val(p[0] - dy * o2, p[1] + dx * o2)) + Math.max(0, val(p[0] + dy * o2, p[1] - dx * o2));
+    }
+    // Flight als Scheibe um die Flightmitte
+    p = lift(G.H, G.P, x + a * L, y + b * L, L);
+    var R0 = 17 * G.px * G.zoom, fl = 0;
+    for (i = 0; i < 24; i++) { k = i * 2.39996; q = R0 * Math.sqrt((i + .5) / 24); fl += Math.max(-.25, val(p[0] + q * Math.cos(k), p[1] + q * Math.sin(k))); }
+    // Vor der Spitze darf nichts Unerklärtes mehr liegen
+    var past = 0;
+    for (i = 1; i <= 12; i++) past += Math.max(0, val(t[0] - dx * (i * 2 + 1) * G.px, t[1] - dy * (i * 2 + 1) * G.px));
+    s = shaft + fl * .7 - past * W_PAST - side * W_SIDE;
+    return s - 3 * ((a * a + b * b) / (2 * TILT * TILT)) - 2 * Math.pow((L - LEN) / 11, 2);
+  }
+  // Bild -> Ebene z mm vor dem Brett
+  function plane(G, z) { var H = G.H, P = G.P.z; return invert([H[0], H[1], H[2] + z * P[0], H[3], H[4], H[5] + z * P[1], H[6], H[7], H[8] + z * P[2]]); }
+
+  function findDart(D, G) {
+    // Mögliche Flightmitten: Stellen, um die herum sich viel verändert hat
+    var w = D.w, h = D.h, r = Math.max(3, Math.round(11 * G.px * G.zoom)), pos = new Float32Array(D.ev.length), i, k;
+    for (i = 0; i < pos.length; i++) pos[i] = D.ev[i] > 0 ? D.ev[i] : 0;
+    var m = blur(pos, w, h, r), step = Math.max(2, r >> 1), peaks = [];
+    for (var y = 1; y < h; y += step) for (var x = 1; x < w; x += step) if (m[y * w + x] > .045) peaks.push([m[y * w + x], x, y]);
+    peaks.sort(function (a, b) { return b[0] - a[0]; });
+    var seeds = [];
+    for (i = 0; i < peaks.length && seeds.length < 7; i++) {
+      var ok = true; for (k = 0; k < seeds.length; k++) if (Math.abs(seeds[k][1] - peaks[i][1]) + Math.abs(seeds[k][2] - peaks[i][2]) < 1.5 * r) ok = false;
+      if (ok) seeds.push(peaks[i]);
+    }
+    if (!seeds.length) return null;
+    var cand = [], inv = { };
+    // Der hellste Fleck kann Flight, Schaft oder Barrel sein: jede Höhe über dem Brett ausprobieren
+    [50, 90, 118, 130, 142].forEach(function (z) { inv[z] = plane(G, z); });
+    seeds.forEach(function (sd) {
+      for (var z in inv) {
+        z = +z; var c = apply(inv[z], sd[1] + G.box.x, sd[2] + G.box.y), L = z < 100 ? LEN : z;
+        for (var a = -.42; a <= .421; a += .06) for (var b = -.42; b <= .421; b += .06) {
+          if (a * a + b * b > .19) continue;
+          cand.push([judge(D, G, c[0] - a * z, c[1] - b * z, a, b, L), c[0] - a * z, c[1] - b * z, a, b, L]);
+        }
+      }
+    });
+    cand.sort(function (a, b) { return b[0] - a[0]; });
+    var top = [];
+    for (i = 0; i < cand.length && top.length < 8; i++) {
+      var far = top.every(function (t) { return Math.abs(t[1] - cand[i][1]) + Math.abs(t[2] - cand[i][2]) > 9; });
+      if (far) top.push(cand[i]);
+    }
+    // Feinsuche: Spitze bei festem Flight verschieben, alles verschieben, Länge ändern
+    top = top.map(function (c) {
+      var s = 6;
+      for (var it = 0; it < 60 && s > .25; it++) {
+        var best = c;
+        [[1, 0], [-1, 0], [0, 1], [0, -1], [.7, .7], [-.7, .7], [.7, -.7], [-.7, -.7]].forEach(function (d) {
+          var X = c[1] + d[0] * s, Y = c[2] + d[1] * s;
+          [[c[3] - d[0] * s / c[5], c[4] - d[1] * s / c[5]], [c[3], c[4]]].forEach(function (t) {
+            var v = judge(D, G, X, Y, t[0], t[1], c[5]); if (v > best[0]) best = [v, X, Y, t[0], t[1], c[5]];
+          });
+        });
+        [-1, 1].forEach(function (d) { var v = judge(D, G, c[1], c[2], c[3], c[4], c[5] + d * s); if (v > best[0]) best = [v, c[1], c[2], c[3], c[4], c[5] + d * s]; });
+        [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (d) { var A = c[3] + d[0] * s / 100, B = c[4] + d[1] * s / 100, v = judge(D, G, c[1], c[2], A, B, c[5]); if (v > best[0]) best = [v, c[1], c[2], A, B, c[5]]; });
+        if (best === c) s /= 1.7; else c = best;
+      }
+      return c;
+    }).sort(function (a, b) { return b[0] - a[0]; });
+    var win = top[0], second = null;
+    for (i = 1; i < top.length && !second; i++) if (Math.abs(top[i][1] - win[1]) + Math.abs(top[i][2] - win[2]) > 8) second = top[i];
+    return { x: win[1], y: win[2], a: win[3], b: win[4], L: win[5], v: win[0], lead: second ? win[0] - second[0] : 99 };
+  }
+  // Das Modell liegt grob richtig. Jetzt die Achse im Bild genau anlegen und darauf so weit nach
+  // vorn laufen, wie es sich lohnt: veränderte Pixel zählen dafür, unveränderte dagegen.
+  function sharpen(D, G, f) {
+    var ox = G.box.x, oy = G.box.y, w = D.w, h = D.h, ev = D.ev, px = G.px;
+    var t = lift(G.H, G.P, f.x, f.y, 0), u = lift(G.H, G.P, f.x + f.a * 85, f.y + f.b * 85, 85), dx = t[0] - u[0], dy = t[1] - u[1], len = Math.sqrt(dx * dx + dy * dy);
+    if (len < 10 * px) return f; // Dart zeigt fast genau in die Kamera
+    var base = Math.atan2(dy, dx), r1 = Math.max(1, 1.2 * px), r2 = 5 * px, max = len + 60 * px, best = null;
+    function val(X, Y, m) { X = Math.round(X); Y = Math.round(Y); return X < 2 || Y < 2 || X >= w - 2 || Y >= h - 2 ? -1 : (m || ev)[Y * w + X]; }
+    function tryLine(da, off) {
+      var c = Math.cos(base + da), s = Math.sin(base + da), x0 = u[0] - ox - s * off, y0 = u[1] - oy + c * off, sum = 0, top = 0, end = 0;
+      for (var k = 0; k <= max; k++) {
+        var X = x0 + c * k, Y = y0 + s * k, m = val(X, Y, D.ax), a = val(X - s * r1, Y + c * r1, D.ax), b = val(X + s * r1, Y - c * r1, D.ax);
+        // vorn (dünne Stahlspitze) zählt vor allem die Mitte
+        var g = Math.max(-.6, .5 * m + .25 * (a + b)) - W_GAP;
+        g -= .35 * (Math.max(0, val(X - s * r2, Y + c * r2)) + Math.max(0, val(X + s * r2, Y - c * r2)));
+        // Schatten darf Lücken im Schaft füllen, aber nie das Ende sein: er läuft oft in Dartrichtung weiter
+        sum += g; if (sum > top && Math.max(val(X, Y), (val(X - s * r1, Y + c * r1) + val(X + s * r1, Y - c * r1)) / 2) > .25) { top = sum; end = k; }
+      }
+      // Länge: Darts sind recht einheitlich, sehr kurz oder lang ist unwahrscheinlich
+      var v = top - px * (W_LEN * Math.pow((end / len - 1) / .35, 2) + 5 * Math.pow(da / .15, 2));
+      if (!best || v > best.v) best = { v: v, da: da, off: off, x: x0 + c * end, y: y0 + s * end, end: end };
+    }
+    var a, o;
+    for (a = -.3; a <= .301; a += .03) for (o = -6; o <= 6; o += 1) tryLine(a, o * px);
+    [[.01, .4], [.004, .2]].forEach(function (st) { var b = best; for (a = -3; a <= 3; a++) for (o = -3; o <= 3; o++) tryLine(b.da + a * st[0], b.off + o * st[1] * px); });
+    if (best.end < 5 * px) return f;
+    // Der weichgezeichnete Fleck ragt etwa einen Pixel über die Spitze hinaus
+    var p = apply(G.inv, best.x + ox - Math.cos(base + best.da), best.y + oy - Math.sin(base + best.da));
+    f.x = p[0]; f.y = p[1]; return f;
+  }
+  // Erklärte Pixel eines Darts streichen, damit ein zweiter Dart im selben Bild gefunden werden kann
+  function erase(D, G, f) {
+    for (var z = -4; z <= f.L + 24; z += 3) {
+      var p = lift(G.H, G.P, f.x + f.a * z, f.y + f.b * z, Math.max(z, 0)), r = (z > f.L - 28 ? 30 : 7) * G.px * G.zoom, X = p[0] - G.box.x, Y = p[1] - G.box.y;
+      for (var y = Math.max(0, Math.floor(Y - r)); y <= Math.min(D.h - 1, Y + r); y++) for (var x = Math.max(0, Math.floor(X - r)); x <= Math.min(D.w - 1, X + r); x++) if ((x - X) * (x - X) + (y - Y) * (y - Y) <= r * r) D.ev[y * D.w + x] = D.ax[y * D.w + x] = 0;
+    }
+  }
+  var MINV = 9; // so viel Übereinstimmung braucht es, damit etwas als Dart zählt
+  // ref/cur: Ausschnitt G.box vor und nach dem Wurf; max = höchstens so viele neue Darts
+  function detect(ref, cur, G, max) {
+    var D = difference(ref, cur, G.box.w, G.box.h), out = [];
+    while (out.length < (max || 1)) {
+      var f = findDart(D, G); if (!f || f.v < (out.length ? 2 * MINV : MINV)) { if (!out.length) D.best = f; break; }
+      f = sharpen(D, G, f);
+      var sc = score(f.x, f.y), p = apply(G.H, f.x, f.y);
+      out.push({ m: sc.m, n: sc.n, edge: sc.edge, x: f.x, y: f.y, px: p[0], py: p[1], a: f.a, b: f.b, L: f.L, v: f.v, lead: f.lead, sure: G.tilt > 15 && f.v > 16 && f.lead > 1.5 && sc.edge > 2 });
+      if (out.length < (max || 1)) erase(D, G, f);
+    }
+    return { darts: out, changed: D.strong / (G.px * G.px), best: D.best };
+  }
+
+  return { ORDER: ORDER, R: R, ANCHORS: ANCHORS, homography: homography, apply: apply, invert: invert, score: score,
+           refine: refine, chroma: chroma, fit: fit, blur: blur,
+           pose: pose, lift: lift, setup: setup, difference: difference, judge: judge, detect: detect };
+})();
+if (typeof module !== "undefined") module.exports = DartVision;
+// Kamera-Modus: filmt die Scheibe, erkennt neue Darts und meldet sie an den Punktezähler.
+// Liegt außerhalb von #app, weil render() dort alles ersetzt und das Video sonst abbräche.
+// api: { get, add, set, remove, commit, back, state, say, esc, label, share }
+function DartCamera(api) {
+  "use strict";
+  var KEY = "dart-turnier-kamera", MAX = 1280, TICK = 110;
+  var root = null, video, canvas, ctx, overlay, octx, stream = null, timer = null, wake = null;
+  var mode = "", vw = 0, vh = 0, pts = null, G = null, quality = 0, drag = -1;
+  var small, sctx, lastSmall = null, calm = 0, busySince = 0;
+  var stack = [], empty = null, prev = null, mine = null, dots = [], text = "", warn = false, pick = -1, pickM = 1, waiting = false, rounds = [], shots = [];
+  var LABEL = ["20", "6", "3", "11"];
+
+  function $(id) { return document.getElementById(id); }
+  function supported() { return !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.Float32Array); }
+
+  // ---------- Start und Ende ----------
+  function open() {
+    if (root) return;
+    root = document.createElement("div"); root.id = "cam"; root.setAttribute("role", "dialog"); root.setAttribute("aria-modal", "true"); root.setAttribute("aria-label", "Kamera-Erkennung");
+    root.innerHTML = '<div class="cam-top" id="cam-top"></div><div class="cam-view" id="cam-view"><video id="cam-video" playsinline webkit-playsinline muted autoplay></video><canvas id="cam-over"></canvas></div><div class="cam-bot" id="cam-bot"></div>';
+    document.body.appendChild(root);
+    video = $("cam-video"); video.muted = true; overlay = $("cam-over"); octx = overlay.getContext("2d");
+    canvas = document.createElement("canvas"); ctx = canvas.getContext("2d", { willReadFrequently: true });
+    small = document.createElement("canvas"); sctx = small.getContext("2d", { willReadFrequently: true });
+    root.addEventListener("click", click);
+    overlay.addEventListener("touchstart", down, { passive: false }); overlay.addEventListener("touchmove", move, { passive: false }); overlay.addEventListener("touchend", up);
+    overlay.addEventListener("mousedown", down); window.addEventListener("mousemove", move); window.addEventListener("mouseup", up);
+    window.addEventListener("resize", layout); document.addEventListener("visibilitychange", visible);
+    mode = "wait"; text = "Kamera startet …"; warn = false; draw();
+    if (!supported()) return fail("Dieses Gerät gibt der App keine Kamera. Öffne den Link direkt in Safari oder Chrome (iPhone: ab iOS 11, als Home-Bildschirm-App ab iOS 13.4).");
+    start();
+  }
+  function start() {
+    navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1080 } } }).then(function (s) {
+      if (!root) return s.getTracks().forEach(function (t) { t.stop(); });
+      stream = s; video.srcObject = s;
+      s.getVideoTracks()[0].addEventListener("ended", function () { if (root && stream === s) fail("Die Kamera wurde beendet. Schließe die Ansicht und starte sie neu."); });
+      var p = video.play(); if (p && p.catch) p.catch(function () {});
+      lock(); ready();
+    }).catch(function (e) {
+      fail(e && (e.name === "NotAllowedError" || e.name === "SecurityError") ? "Die Kamera ist nicht erlaubt. Erlaube sie in den Einstellungen des Browsers für diese Seite und versuche es nochmal." :
+        e && e.name === "NotFoundError" ? "Keine Kamera gefunden." : "Die Kamera lässt sich nicht starten. Ist sie gerade in einer anderen App offen?");
+    });
+  }
+  function fail(t) { mode = "error"; text = t; warn = true; draw(); }
+  function ready() {
+    if (!root) return;
+    if (!video.videoWidth) return setTimeout(ready, 100);
+    size(); calibrate();
+    if (!timer) timer = setInterval(tick, TICK);
+  }
+  function size() {
+    var f = Math.min(1, MAX / Math.max(video.videoWidth, video.videoHeight));
+    vw = canvas.width = Math.round(video.videoWidth * f); vh = canvas.height = Math.round(video.videoHeight * f); layout();
+  }
+  function close() {
+    if (!root) return;
+    if (waiting) commit();
+    clearInterval(timer); timer = null;
+    if (stream) stream.getTracks().forEach(function (t) { t.stop(); }); stream = null;
+    if (wake) { try { wake.release(); } catch (e) {} wake = null; }
+    window.removeEventListener("mousemove", move); window.removeEventListener("mouseup", up); window.removeEventListener("resize", layout); document.removeEventListener("visibilitychange", visible);
+    document.body.removeChild(root); root = null; G = null; empty = prev = mine = null; dots = []; shots = []; rounds = []; stack = []; pick = -1; waiting = false; vw = 0;
+    api.closed();
+  }
+  function lock() { try { if (navigator.wakeLock) navigator.wakeLock.request("screen").then(function (w) { wake = w; }).catch(function () {}); } catch (e) {} }
+  function visible() { if (!root || document.hidden || !stream) return; lock(); var p = video.play(); if (p && p.catch) p.catch(function () {}); stack = []; calm = 0; }
+
+  // ---------- Bild und Raster anzeigen ----------
+  var box = { x: 0, y: 0, f: 1 };
+  function layout() {
+    if (!root || !vw) return;
+    var v = $("cam-view"), w = v.clientWidth, h = v.clientHeight, r = Math.min(window.devicePixelRatio || 1, 2);
+    var f = Math.min(w / vw, h / vh); box = { x: (w - vw * f) / 2, y: (h - vh * f) / 2, f: f };
+    video.style.left = box.x + "px"; video.style.top = box.y + "px"; video.style.width = vw * f + "px"; video.style.height = vh * f + "px";
+    overlay.width = w * r; overlay.height = h * r; overlay.style.width = w + "px"; overlay.style.height = h + "px";
+    octx.setTransform(r, 0, 0, r, 0, 0); paint();
+  }
+  function sx(p) { return [box.x + p[0] * box.f, box.y + p[1] * box.f]; }
+  function paint() {
+    if (!root || !vw) return;
+    octx.clearRect(0, 0, overlay.width, overlay.height);
+    if (mode !== "calib" && mode !== "run") return;
+    var H = G ? G.H : DartVision.homography(DartVision.ANCHORS, pts), i, k, a, p;
+    if (H) {
+      octx.lineWidth = mode === "calib" ? 1.5 : 1; octx.strokeStyle = mode === "calib" ? (quality >= GOOD ? "rgba(90,255,150,.95)" : "rgba(255,200,60,.95)") : "rgba(90,255,150,.35)";
+      octx.beginPath();
+      [6.35, 15.9, 99, 107, 162, 170].forEach(function (r) { for (k = 0; k <= 72; k++) { a = k * Math.PI / 36; p = sx(DartVision.apply(H, r * Math.sin(a), -r * Math.cos(a))); if (k) octx.lineTo(p[0], p[1]); else octx.moveTo(p[0], p[1]); } });
+      for (i = 0; i < 20; i++) { a = (i * 18 + 9) * Math.PI / 180; p = sx(DartVision.apply(H, 15.9 * Math.sin(a), -15.9 * Math.cos(a))); octx.moveTo(p[0], p[1]); p = sx(DartVision.apply(H, 170 * Math.sin(a), -170 * Math.cos(a))); octx.lineTo(p[0], p[1]); }
+      octx.stroke();
+    }
+    octx.textAlign = "center"; octx.textBaseline = "middle"; octx.font = "bold 14px sans-serif";
+    if (mode === "calib") pts.forEach(function (q, j) {
+      p = sx(q); octx.beginPath(); octx.arc(p[0], p[1], 20, 0, 7); octx.fillStyle = "rgba(193,29,44,.35)"; octx.fill(); octx.lineWidth = 2; octx.strokeStyle = "#fff"; octx.stroke();
+      octx.beginPath(); octx.arc(p[0], p[1], 2.5, 0, 7); octx.fillStyle = "#fff"; octx.fill();
+      // Beschriftung nach außen, damit der Finger das Ziel nicht verdeckt
+      var o = [[0, -32], [34, 0], [0, 32], [-34, 0]][j]; octx.lineWidth = 4; octx.strokeStyle = "rgba(0,0,0,.7)"; octx.strokeText(LABEL[j], p[0] + o[0], p[1] + o[1]); octx.fillText(LABEL[j], p[0] + o[0], p[1] + o[1]);
+    });
+    else dots.forEach(function (d, j) {
+      if (!d) return; p = sx([d.px, d.py]); octx.beginPath(); octx.arc(p[0], p[1], 7, 0, 7); octx.lineWidth = 3; octx.strokeStyle = d.sure ? "#5aff96" : "#ffc83c"; octx.stroke();
+      octx.lineWidth = 4; octx.strokeStyle = "rgba(0,0,0,.7)"; octx.fillStyle = "#fff"; octx.strokeText(j + 1, p[0] + 14, p[1] - 10); octx.fillText(j + 1, p[0] + 14, p[1] - 10);
+    });
+  }
+
+  // ---------- Ausrichten ----------
+  var GOOD = .24;
+  function calibrate() {
+    mode = "calib"; G = null; quality = 0; pick = -1;
+    var saved = null; try { saved = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
+    if (saved && saved.p && Math.abs(saved.r - vw / vh) < .02) { pts = saved.p.map(function (q) { return [q[0] * vw, q[1] * vh]; }); setTimeout(snap, 400); }
+    else { var r = Math.min(vw, vh) * .33; pts = [[vw / 2, vh / 2 - r], [vw / 2 + r, vh / 2], [vw / 2, vh / 2 + r], [vw / 2 - r, vh / 2]]; }
+    text = "Leere Scheibe filmen. Zieh die 4 Punkte auf die Doppelfelder 20, 6, 3 und 11 – ungefähr reicht."; warn = false; draw(); paint();
+  }
+  function snap() {
+    if (!root || mode !== "calib" || !vw) return;
+    ctx.drawImage(video, 0, 0, vw, vh);
+    var r = DartVision.refine(ctx.getImageData(0, 0, vw, vh), pts); quality = r.quality;
+    if (quality >= GOOD) {
+      pts = r.pts; G = DartVision.setup(r.H, vw, vh);
+      var o = pts.some(function (p) { return p[0] < 4 || p[1] < 4 || p[0] > vw - 4 || p[1] > vh - 4; });
+      warn = o || G.tilt < 22 || G.tilt > 58 || G.px < .9;
+      text = o ? "Die Scheibe ist nicht ganz im Bild." : G.px < .9 ? "Raster sitzt, aber die Scheibe ist klein im Bild. Stell das Handy näher heran." :
+        G.tilt < 22 ? "Raster sitzt, aber die Kamera schaut fast gerade drauf. Dann verdecken die Flights die Spitzen. Stell sie schräger (etwa 30–45° von der Seite)." :
+        G.tilt > 58 ? "Raster sitzt, aber sehr schräg. Etwas mehr von vorn ist genauer." : "Raster sitzt. Winkel passt.";
+    } else { G = null; warn = true; text = "Raster sitzt noch nicht. Zieh die 4 Punkte genauer auf Doppel 20, 6, 3 und 11. Hilft das nicht: mehr Licht."; }
+    draw(); paint();
+  }
+  function point(e) { var t = e.touches && e.touches[0] || e, b = overlay.getBoundingClientRect(); return [(t.clientX - b.left - box.x) / box.f, (t.clientY - b.top - box.y) / box.f]; }
+  function down(e) {
+    if (mode !== "calib") return; e.preventDefault(); var q = point(e), best = 60 / box.f; drag = -1;
+    pts.forEach(function (p, i) { var d = Math.sqrt(Math.pow(p[0] - q[0], 2) + Math.pow(p[1] - q[1], 2)); if (d < best) { best = d; drag = i; } });
+    if (drag >= 0) { G = null; quality = 0; down.o = [pts[drag][0] - q[0], pts[drag][1] - q[1]]; paint(); }
+  }
+  function move(e) { if (drag < 0 || !root) return; e.preventDefault(); var q = point(e); pts[drag] = [Math.max(0, Math.min(vw, q[0] + down.o[0])), Math.max(0, Math.min(vh, q[1] + down.o[1]))]; paint(); }
+  function up() { if (drag < 0) return; drag = -1; snap(); }
+  function run() {
+    if (!G) return;
+    try { localStorage.setItem(KEY, JSON.stringify({ r: vw / vh, p: pts.map(function (q) { return [q[0] / vw, q[1] / vh]; }) })); } catch (e) {}
+    mode = "run"; stack = []; calm = 0; empty = prev = mine = null; dots = []; shots = []; waiting = false; lastSmall = null; busySince = 0;
+    small.width = Math.max(16, Math.round(G.box.w / 8)); small.height = Math.max(16, Math.round(G.box.h / 8));
+    text = "Merke mir die leere Scheibe …"; warn = false; draw(); paint(); api.say("Kamera bereit");
+  }
+
+  // ---------- Laufende Erkennung ----------
+  function tick() {
+    if (!root || mode !== "run" || document.hidden || video.readyState < 2) return;
+    if (Math.abs(video.videoWidth / video.videoHeight - vw / vh) > .01) { size(); return calibrate(); } // Handy gedreht
+    ctx.drawImage(video, 0, 0, vw, vh);
+    var b = G.box, i;
+    sctx.drawImage(canvas, b.x, b.y, b.w, b.h, 0, 0, small.width, small.height);
+    var s = sctx.getImageData(0, 0, small.width, small.height).data, n = s.length / 4, moved = 0;
+    if (lastSmall) for (i = 0; i < n; i++) if (Math.abs(s[i * 4] - lastSmall[i * 4]) + Math.abs(s[i * 4 + 1] - lastSmall[i * 4 + 1]) + Math.abs(s[i * 4 + 2] - lastSmall[i * 4 + 2]) > 54) moved++;
+    lastSmall = s;
+    if (moved > Math.max(3, n * .0015)) { calm = 0; stack = []; return; }
+    calm++; if (calm < 2) return;
+    stack.push(ctx.getImageData(b.x, b.y, b.w, b.h).data);
+    if (stack.length < 3) return;
+    // Drei ruhige Bilder mitteln: weniger Rauschen
+    var a = stack[0], c = stack[1], d = stack[2], m = new Uint8ClampedArray(a.length);
+    for (i = 0; i < a.length; i++) m[i] = (a[i] + c[i] + d[i]) / 3;
+    stack = []; settled(m);
+  }
+  function mm(a, b) { var D = DartVision.difference(a, b, G.box.w, G.box.h); return D.strong / (G.px * G.px); }
+  function info(t, w) { if (text !== t) { text = t; warn = !!w; draw(); } }
+  function settled(img) {
+    var st = api.state();
+    if (!st || st.done) return;
+    if (!empty) { empty = prev = img; mine = null; shots = []; shot(img); dots = []; return info("Bereit. Wirf!"); }
+    var change = mm(prev, img);
+    if (change < 15) { busySince = 0; return; }
+    var total = Math.PI * 170 * 170, fromEmpty = mm(empty, img), had = mine ? mm(empty, mine) : 0;
+    // Darts gezogen: wieder (fast) wie leer. Ausgefranster Sisal darf sich dabei etwas bewegen.
+    if (had && fromEmpty < Math.max(60, had * .22)) return pulled(img);
+    if (change > total * .3) {
+      if (!busySince) busySince = Date.now();
+      if (Date.now() - busySince > 5000) info("Das Bild hat sich stark geändert. Handy verrutscht oder Licht anders? Dann neu ausrichten.", true);
+      return;
+    }
+    busySince = 0;
+    if (waiting) return; // Aufnahme ist voll, es wird nur noch aufs Ziehen gewartet
+    if (had && fromEmpty < had * .8) { prev = mine = img; return info("Ein Dart ist herausgefallen? Tippe ihn an, falls er nicht zählt.", true); }
+    var left = 3 - st.darts.length;
+    if (change > 4500 * left) return; // zu groß für Darts: Hand oder Kopf im Bild
+    var r = DartVision.detect(prev, img, G, left);
+    if (!r.darts.length) {
+      if (change < 120) { prev = img; return; }
+      prev = mine = img; return info("Da war etwas, aber ich erkenne keinen Dart. Wenn doch: Feld antippen und eintragen.", true);
+    }
+    prev = mine = img; shot(img);
+    r.darts.forEach(function (d) { if (waiting) return; dots[api.state().darts.length] = d; api.add({ m: d.m, n: d.n, u: d.sure ? 0 : 1 }); check(); });
+    paint();
+  }
+  // Nach jeder Änderung: ist die Aufnahme zu Ende? Dann sofort ansagen, aber noch korrigierbar lassen
+  function check(again) {
+    var st = api.state(); if (!st) return;
+    if (st.end) { if (!waiting || again) { waiting = true; api.announce(); } text = st.bust ? "Überworfen. Darts ziehen." : st.won ? "Gecheckt! Darts ziehen." : "Darts ziehen – falsch erkannt? Feld antippen."; warn = st.bust; }
+    else { waiting = false; text = st.darts.length ? "Weiter werfen. Falsch erkannt? Feld antippen." : "Bereit. Wirf!"; warn = false; }
+    draw();
+  }
+  function commit() { keep(); waiting = false; dots = []; api.commit(); }
+  function pulled(img) {
+    var st = api.state();
+    if (st.darts.length) { var full = waiting; commit(); if (!full) api.saySum(); }
+    dots = []; empty = prev = img; mine = null; shots = []; shot(img); waiting = false; pick = -1; info("Bereit. Wirf!"); paint();
+  }
+  // Letzte Runden als Bilder merken, damit man Fehler zum Verbessern weitergeben kann
+  function keep() {
+    var st = api.state(); if (!st || shots.length < 2) return;
+    if (rounds.length > 7) rounds.shift();
+    rounds.push({ box: G.box, H: G.H, w: vw, h: vh, imgs: shots, seen: dots.map(function (d) { return d && { m: d.m, n: d.n, x: d.x, y: d.y, v: d.v }; }), darts: st.darts.map(function (d) { return { m: d.m, n: d.n }; }) });
+  }
+  function shot(img) {
+    var c = document.createElement("canvas"), x = c.getContext("2d"), im; c.width = G.box.w; c.height = G.box.h;
+    im = x.createImageData(c.width, c.height); im.data.set(img); x.putImageData(im, 0, 0); shots.push(c.toDataURL("image/jpeg", .85));
+  }
+  function share() { api.share("dart-testbilder.json", JSON.stringify({ v: 1, rounds: rounds })); }
+
+  // ---------- Bedienung ----------
+  function click(e) {
+    var t = e.target; while (t && t !== root && t.tagName !== "BUTTON") t = t.parentNode;
+    if (!t || t === root) return;
+    var a = t.getAttribute("data-a"), st = api.state();
+    if (a === "close") return close();
+    if (a === "retry") { mode = "wait"; text = "Kamera startet …"; warn = false; draw(); return start(); }
+    if (a === "snap") return snap();
+    if (a === "run") return run();
+    if (a === "calib") { if (waiting) commit(); return calibrate(); }
+    if (a === "share") return share();
+    if (a === "voice") { api.voice(); return draw(); }
+    if (a === "slot") { pick = +t.getAttribute("data-i"); pickM = st.darts[pick] ? st.darts[pick].m : 1; return draw(); }
+    if (a === "mod") { pickM = +t.getAttribute("data-m"); return draw(); }
+    if (a === "cancel") { pick = -1; return draw(); }
+    if (a === "num") {
+      var n = +t.getAttribute("data-n"), i = Math.min(pick, st.darts.length); pick = -1;
+      api.set(i, { m: n === 0 ? 1 : n === 25 ? Math.min(pickM, 2) : pickM, n: n }); if (dots[i]) dots[i].sure = true; paint(); return check(true);
+    }
+    if (a === "del") { if (pick < st.darts.length) { api.remove(pick); dots.splice(pick, 1); } pick = -1; paint(); return check(true); }
+    if (a === "next") {
+      // Von Hand weiter: was jetzt steckt, gilt nach dem Ziehen wieder als leer
+      var was = waiting; commit(); if (!was) api.saySum();
+      empty = prev = mine = null; stack = []; calm = 0; shots = []; text = "Erst ziehen, dann merke ich mir die leere Scheibe …"; warn = false; paint(); return draw();
+    }
+    if (a === "back") { waiting = false; dots = []; api.back(); empty = prev = mine = null; stack = []; calm = 0; shots = []; text = "Zurückgenommen. Scheibe leer lassen …"; warn = false; paint(); return draw(); }
+  }
+  function btn(a, label, cls, extra) { return '<button class="' + (cls || "btn") + '" data-a="' + a + '"' + (extra || "") + ">" + label + "</button>"; }
+  function draw() {
+    if (!root) return;
+    var st = api.state(), h = "", i;
+    if (!st) return close();
+    h = [0, 1].map(function (j) { var on = !st.done && st.turn === j; return '<div class="cam-pl' + (on ? " on" : "") + '"><span>' + api.esc(st.names[j]) + " · " + st.legs[j] + "</span><b>" + (st.rest[j] - (on && !st.bust ? st.sum : 0)) + "</b></div>"; }).join("");
+    $("cam-top").innerHTML = h + (api.canSpeak ? btn("voice", api.voiceOn() ? "🔊" : "🔇", "x", ' aria-label="Punkte ansagen" aria-pressed="' + api.voiceOn() + '"') : "") + btn("close", "✕", "x", ' aria-label="Kamera schließen"');
+    var m = '<div class="cam-msg' + (warn ? " warn" : "") + '" aria-live="polite">' + api.esc(st.done && mode === "run" ? st.note || "Spiel vorbei." : text) + "</div>";
+    if (mode === "error") h = m + '<div class="cam-row">' + btn("retry", "Nochmal versuchen") + btn("close", "Von Hand zählen", "btn primary") + "</div>";
+    else if (mode === "calib") h = m + '<div class="cam-row">' + btn("snap", "Einrasten") + btn("run", "Los geht's", "btn primary", G ? "" : " disabled") + "</div>";
+    else if (mode === "run" && st.done) h = m + '<div class="cam-row">' + btn("back", "Rückgängig") + btn("close", "Weiter", "btn primary") + "</div>";
+    else if (mode === "run" && pick >= 0) {
+      h = '<div class="cam-mods">' + [[1, "Single"], [2, "Double"], [3, "Triple"]].map(function (x) { return btn("mod", x[1], "", ' data-m="' + x[0] + '" aria-pressed="' + (pickM === x[0]) + '"'); }).join("") + '</div><div class="cam-pad">';
+      for (i = 20; i >= 1; i--) h += btn("num", (pickM === 3 ? "T" : pickM === 2 ? "D" : "") + i, "", ' data-n="' + i + '"');
+      h += btn("num", pickM === 2 ? "Bull" : "25", "", ' data-n="25"' + (pickM === 3 ? " disabled" : "")) + btn("num", "0", "", ' data-n="0"') + btn("del", "Löschen", "wide", st.darts[pick] ? "" : " disabled") + btn("cancel", "Abbruch", "wide") + "</div>";
+    } else if (mode === "run") {
+      h = m + '<div class="cam-darts">';
+      for (i = 0; i < 3; i++) { var d = st.darts[i]; h += btn("slot", d ? api.label(d) + (d.u ? "<small>unsicher</small>" : "") : "Dart " + (i + 1), "cam-slot" + (d ? " f" : "") + (d && d.u ? " u" : ""), ' data-i="' + i + '" aria-label="Dart ' + (i + 1) + ' ändern"'); }
+      h += '<span class="sum">' + (st.bust ? "Bust" : st.sum) + '</span></div><div class="cam-row">' + btn("back", "Zurück") + btn("calib", "Ausrichten") + (rounds.length ? btn("share", "Testbilder") : "") + btn("next", "Fertig", "btn primary") + "</div>";
+    } else h = m + '<div class="cam-row">' + btn("close", "Abbrechen") + "</div>";
+    $("cam-bot").innerHTML = h; layout();
+  }
+  return { open: open, close: close, draw: draw, isOpen: function () { return !!root; }, debug: function () { return { mode: mode, quality: quality, G: G, text: text, dots: dots, waiting: waiting, empty: !!empty, pts: pts, vw: vw, vh: vh }; } };
+}
 (function () {
   var SRC = document.currentScript ? document.currentScript.textContent : "";
   // Ältere Safari-Versionen (vor iOS 14.5) ignorieren gap in Flex-Layouts: messen und dann auf Außenabstände ausweichen.
@@ -671,15 +1367,19 @@ select, .txt { border: 1px solid var(--line); background: var(--bg); border-radi
   }
   function saveAlbum() {
     var data = JSON.stringify({ app: "dart-turnier-fotos", v: 1, fotos: book });
-    var name = "dart-fotos.json";
+    saveFile("dart-fotos.json", data, "Dart-Fotos");
+  }
+  // Datei teilen (iPhone) oder herunterladen
+  function saveFile(name, data, title) {
     try {
       if (window.File && navigator.canShare && navigator.share) {
         var f = new File([data], name, { type: "application/json" });
-        if (navigator.canShare({ files: [f] })) return navigator.share({ files: [f], title: "Dart-Fotos" }).catch(function () {});
+        if (navigator.canShare({ files: [f] })) return navigator.share({ files: [f], title: title || name }).catch(function () {});
       }
     } catch (e) {}
     var a = document.createElement("a");
-    a.href = "data:application/json;charset=utf-8," + encodeURIComponent(data);
+    try { a.href = URL.createObjectURL(new Blob([data], { type: "application/json" })); }
+    catch (e) { a.href = "data:application/json;charset=utf-8," + encodeURIComponent(data); }
     a.download = name; document.body.appendChild(a); a.click(); document.body.removeChild(a);
   }
   function loadAlbum(file) {
@@ -1126,15 +1826,26 @@ select, .txt { border: 1px solid var(--line); background: var(--bg); border-radi
     if (n === 25 && d.m === 3) return;
     if (!L.darts.length) snapshot(L);
     L.darts.push(d); L.mod = 1; note = null;
-    var nr = L.rest[L.turn] - visitSum(L), dbl = lDouble(L);
-    var bust = nr < 0 || (dbl && nr === 1) || (nr === 0 && dbl && d.m !== 2);
-    if (bust || nr === 0 || L.darts.length === 3) return endVisit(bust);
+    var v = verdict(L);
+    if (v.end) return endVisit(v.bust);
     save(); render();
   }
-  function endVisit(bust) {
+  // Stand der laufenden Aufnahme: überworfen, gecheckt oder drei Darts voll?
+  function verdict(L) {
+    var d = L.darts[L.darts.length - 1], nr = L.rest[L.turn] - visitSum(L), dbl = lDouble(L);
+    var bust = !!d && (nr < 0 || (dbl && nr === 1) || (nr === 0 && dbl && d.m !== 2));
+    return { bust: bust, won: !!d && !bust && nr === 0, end: bust || (!!d && nr === 0) || L.darts.length === 3 };
+  }
+  function visitText(L, bust) {
+    var t = L.turn, sum = visitSum(L), who = L.names[t];
+    if (bust) return "Überworfen";
+    if (L.rest[t] !== sum) return sum;
+    return sum + (L.legs[t] + 1 >= L.firstTo ? ". Spiel gewonnen, " : ". Leg für ") + who;
+  }
+  function endVisit(bust, quiet) {
     var L = cur(), t = L.turn, sum = visitSum(L), who = L.names[t];
     if (!L.darts.length) snapshot(L);
-    var won = !bust && L.rest[t] === sum;
+    if (!quiet) say(visitText(L, bust));
     L.stats[t].visits++;
     var st = L.stats[t];
     function inc(k) { st[k] = (st[k] || 0) + 1; }
@@ -1174,7 +1885,6 @@ select, .txt { border: 1px solid var(--line); background: var(--bg); border-radi
         writeResult(L);
       } else L.turn = 1 - t;
     }
-    say(bust ? "Überworfen" : L.done ? sum + ". Spiel gewonnen, " + who : won ? sum + ". Leg für " + who : sum);
     L.darts = []; L.mod = 1;
     keepStats(L);
     save(); render();
@@ -1199,6 +1909,30 @@ select, .txt { border: 1px solid var(--line); background: var(--bg); border-radi
     save(); render();
   }
 
+  // ---------- Kamera-Erkennung ----------
+  // Die Kamera schreibt in dieselbe Aufnahme (L.darts) wie die Tasten. Abgeschlossen wird erst,
+  // wenn die Darts gezogen sind, damit man falsch Erkanntes vorher korrigieren kann.
+  var lastSum = 0, cam = DartCamera({
+    esc: esc, label: dLabel, say: say, canSpeak: canSpeak,
+    voiceOn: function () { return voice; }, voice: toggleVoice,
+    state: function () {
+      var L = cur(); if (!L || !L.open) return null;
+      var v = verdict(L); return { names: L.names, legs: L.legs, rest: L.rest, turn: L.turn, done: L.done, darts: L.darts, sum: visitSum(L), end: !L.done && v.end, bust: v.bust, won: v.won, note: note && note.t };
+    },
+    add: function (d) { var L = cur(); if (L.done || L.darts.length > 2) return; if (!L.darts.length) snapshot(L); L.darts.push(d); note = null; save(); render(); },
+    set: function (i, d) { var L = cur(); if (L.done) return; if (!L.darts.length) snapshot(L); L.darts[i] = d; note = null; save(); render(); },
+    remove: function (i) { var L = cur(); L.darts.splice(i, 1); if (!L.darts.length) L.hist.pop(); save(); render(); },
+    announce: function () { var L = cur(); say(visitText(L, verdict(L).bust)); },
+    commit: function () { var L = cur(); lastSum = visitSum(L); endVisit(verdict(L).bust, true); },
+    saySum: function () { say(lastSum); },
+    back: back, closed: render,
+    share: saveFile
+  });
+  function toggleVoice() {
+    voice = !voice; try { localStorage.setItem(VOICE_KEY, voice ? "1" : "0"); } catch (err) {}
+    if (voice) say("Ansage an"); else if (canSpeak) window.speechSynthesis.cancel();
+  }
+
   function renderCounter(T) {
     var L = cur();
     if (!L || !L.open) return "";
@@ -1213,6 +1947,7 @@ select, .txt { border: 1px solid var(--line); background: var(--bg); border-radi
     var h = '<div class="ov" role="dialog" aria-modal="true" aria-label="Punktezähler"><div class="sheet">';
     h += '<div class="sheet-head"><div class="eyebrow">' + title + " · " + esc(L.mode) + " · First to " + L.firstTo + "</div>" +
       (canSpeak ? '<button class="x snd" id="c-voice" aria-pressed="' + voice + '" aria-label="Punkte ansagen">' + (voice ? "🔊" : "🔇") + "</button>" : "") +
+      (L.done ? "" : '<button class="x" id="c-cam" aria-label="Mit Kamera zählen">📷</button>') +
       '<button class="x" id="c-close" aria-label="Zähler schließen">✕</button></div>';
     if (freshMatch(L)) {
       h += '<div class="cmode"><span>Ausgebullt – wer beginnt?</span>' + seg("data-first", [[0, esc(L.names[0])], [1, esc(L.names[1])]], L.turn) + "</div>";
@@ -1360,6 +2095,7 @@ select, .txt { border: 1px solid var(--line); background: var(--bg); border-radi
     var L = cur();
     var ov = showQR || (role === "org" && L && L.open && (S.screen === "single" || (S.screen === "tournament" && S.phase === "run")));
     document.documentElement.style.overflow = ov ? "hidden" : "";
+    if (cam.isOpen()) cam.draw();
   }
   function go(screen) { S.screen = screen; showQR = false; note = null; save(); render(); window.scrollTo(0, 0); }
 
@@ -1408,8 +2144,7 @@ select, .txt { border: 1px solid var(--line); background: var(--bg); border-radi
     if (t.dataset.dart) return addDart(+t.dataset.dart);
     if (t.dataset.mod && cur()) { var L = cur(); L.mod = L.mod === +t.dataset.mod ? 1 : +t.dataset.mod; save(); return render(); }
     if (t.id === "c-voice") {
-      voice = !voice; try { localStorage.setItem(VOICE_KEY, voice ? "1" : "0"); } catch (err) {}
-      if (voice) say("Ansage an"); else if (canSpeak) window.speechSynthesis.cancel();
+      toggleVoice();
       return render();
     }
     if (t.dataset.first && cur() && freshMatch(cur())) {
@@ -1422,6 +2157,7 @@ select, .txt { border: 1px solid var(--line); background: var(--bg); border-radi
       setMatchMode(CL, t.dataset.cm ? +t.dataset.cm : lStart(CL), t.dataset.cout || (lDouble(CL) ? "Double" : "Single"));
       save(); return render();
     }
+    if (t.id === "c-cam") { if (canSpeak && !voice) toggleVoice(); return cam.open(); }
     if (t.id === "c-ok") return endVisit(false);
     if (t.id === "c-close") { cur().open = false; if (cur().done) setCur(null); save(); return render(); }
     if (t.id === "c-done") { if (S.screen !== "single") S.liveId = null; setCur(null); note = null; save(); return render(); }
@@ -1491,6 +2227,7 @@ select, .txt { border: 1px solid var(--line); background: var(--bg); border-radi
     }
   });
   document.addEventListener("keydown", function (e) {
+    if (cam.isOpen()) { if (e.key === "Escape") cam.close(); return; }
     var L = role === "org" ? cur() : null;
     if (L && !showQR && L.open && !L.done && (S.screen === "single" || S.phase === "run")) {
       if (e.key === "Backspace") { e.preventDefault(); return back(); }

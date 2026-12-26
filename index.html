@@ -899,7 +899,7 @@ function DartCamera(api) {
   var root = null, video, canvas, ctx, overlay, octx, stream = null, timer = null, wake = null;
   var light = false, mode = "", vw = 0, vh = 0, pts = null, G = null, quality = 0, drag = -1;
   var small, sctx, lastSmall = null, calm = 0, busySince = 0;
-  var stack = [], empty = null, prev = null, dots = [], text = "", warn = false, pick = -1, pickM = 1, waiting = false, rounds = [], shots = [];
+  var stack = [], empty = null, prev = null, dots = [], text = "", warn = false, pick = -1, pickM = 1, waiting = false, rounds = [], shots = [], fixed = false;
   var manual = false, tries = 0, seeker = null, shownG = false, marks = [], peak = 0, busyFrom = 0, busyTo = 0, holdUntil = 0, driftAt = 0;
   var LABEL = ["20", "6", "3", "11"];
 
@@ -953,7 +953,7 @@ function DartCamera(api) {
     if (stream) stream.getTracks().forEach(function (t) { t.stop(); }); stream = null; light = false;
     if (wake) { try { wake.release(); } catch (e) {} wake = null; }
     window.removeEventListener("mousemove", move); window.removeEventListener("mouseup", up); window.removeEventListener("resize", layout); document.removeEventListener("visibilitychange", visible);
-    document.body.removeChild(root); root = null; G = null; empty = prev = null; marks = []; dots = []; shots = []; rounds = []; stack = []; pick = -1; waiting = false; vw = 0;
+    document.body.removeChild(root); root = null; G = null; empty = prev = null; marks = []; dots = []; shots = []; rounds = []; fixed = false; stack = []; pick = -1; waiting = false; vw = 0;
     api.closed();
   }
   // Handylicht: nur anbieten, wenn der Browser es steuern kann (nicht jedes iPhone/iOS)
@@ -1064,7 +1064,7 @@ function DartCamera(api) {
     try { localStorage.setItem(KEY, JSON.stringify({ r: vw / vh, p: pts.map(function (q) { return [q[0] / vw, q[1] / vh]; }) })); } catch (e) {}
     mode = "run"; stack = []; calm = 0; empty = prev = null; marks = []; dots = []; shots = []; waiting = false; lastSmall = null; busySince = 0; peak = busyFrom = busyTo = 0; holdUntil = 0; driftAt = Date.now(); clearTimeout(seeker);
     small.width = Math.max(16, Math.round(G.box.w / 8)); small.height = Math.max(16, Math.round(G.box.h / 8));
-    text = "Merke mir die leere Scheibe …"; warn = false; draw(); paint(); if (again !== true) api.say("Kamera bereit", 0, ["cam"]);
+    text = "Merke mir die leere Scheibe …"; warn = false; draw(); paint(); if (again !== true) api.say(""); // schaltet auf dem iPhone die Ersatzstimme frei; „Bereit“ folgt, wenn es wirklich so weit ist
   }
 
   // ---------- Laufende Erkennung ----------
@@ -1123,7 +1123,7 @@ function DartCamera(api) {
     if (!marks.length && !st.darts.length) {
       // Nichts steckt. Kurz nach dem Ziehen gilt jede Änderung noch als leere Scheibe.
       if (hold) { if (change >= 15) fresh(img); return; }
-      if (text === WAIT) { drift(); info("Bereit. Wirf!"); }
+      if (text === WAIT) { drift(); info("Bereit. Wirf!"); api.say("Bereit", 0, ["ready"]); }
     } else if (marks.length) {
       if (off && (waiting || hold)) return info("Zieh alle Darts heraus.");
       if (off) { marks = marks.filter(function (m) { return !gone(m, img); }); prev = img; return info("Ist ein Dart herausgefallen? Tippe ihn an, falls er nicht zählt.", true); }
@@ -1174,19 +1174,32 @@ function DartCamera(api) {
   // Letzte Runden als Bilder merken, damit man Fehler zum Verbessern weitergeben kann
   function keep() {
     var st = api.state(); if (!st || shots.length < 2) return;
-    if (rounds.length > 7) rounds.shift();
-    rounds.push({ box: G.box, H: G.H, w: vw, h: vh, imgs: shots, seen: dots.map(function (d) { return d && { m: d.m, n: d.n, x: d.x, y: d.y, v: d.v }; }), darts: st.darts.map(function (d) { return { m: d.m, n: d.n }; }) });
-    saveRounds();
+    var r = { id: Date.now(), fixed: fixed, box: G.box, H: G.H, w: vw, h: vh, imgs: shots, seen: dots.map(function (d) { return d && { m: d.m, n: d.n, x: d.x, y: d.y, v: d.v }; }), darts: st.darts.map(function (d) { return { m: d.m, n: d.n }; }) };
+    rounds.push(r); fixed = false; store(function (o) { o.put(JSON.stringify(r), r.id); trim(); });
   }
   // Testbilder bleiben auf dem Gerät (IndexedDB), auch wenn man die Kamera schließt
   function store(cb) {
     try { var q = window.indexedDB.open("dart-kamera", 1); q.onupgradeneeded = function () { q.result.createObjectStore("r"); }; q.onsuccess = function () { try { cb(q.result.transaction("r", "readwrite").objectStore("r")); } catch (e) {} }; q.onerror = function (e) { if (e.preventDefault) e.preventDefault(); }; } catch (e) {}
   }
-  function saveRounds() { store(function (o) { o.put(JSON.stringify(rounds), "rounds"); }); }
-  function loadRounds() { store(function (o) { var g = o.get("rounds"); g.onsuccess = function () { if (!root || rounds.length || !g.result) return; try { rounds = JSON.parse(g.result); draw(); } catch (e) {} }; }); }
+  // Höchstens KEEP Runden (gut 20 MB). Korrigierte zeigen mir die Fehler, deshalb fallen zuerst die anderen weg.
+  var KEEP = 20;
+  function trim() {
+    var gone = [];
+    while (rounds.length > KEEP) { for (var i = 0; i < rounds.length - 1 && rounds[i].fixed; i++); gone.push(rounds.splice(i < rounds.length - 1 ? i : 0, 1)[0].id); }
+    if (gone.length) store(function (o) { gone.forEach(function (id) { o["delete"](id); }); });
+  }
+  function loadRounds() {
+    store(function (o) {
+      var l = [], c = o.openCursor();
+      c.onsuccess = function () {
+        var k = c.result; if (k) { if (k.key === "rounds") k["delete"](); else try { l.push(JSON.parse(k.value)); } catch (e) {} return k["continue"](); }
+        if (root && l.length) { rounds = l.concat(rounds); trim(); draw(); }
+      };
+    });
+  }
   function shot(img) {
     var c = document.createElement("canvas"), x = c.getContext("2d"), im; c.width = G.box.w; c.height = G.box.h;
-    im = x.createImageData(c.width, c.height); im.data.set(img); x.putImageData(im, 0, 0); shots.push(c.toDataURL("image/jpeg", .85));
+    im = x.createImageData(c.width, c.height); im.data.set(img); x.putImageData(im, 0, 0); shots.push(c.toDataURL("image/jpeg", .78));
   }
   function share() { api.share("dart-testbilder.json", JSON.stringify({ v: 1, rounds: rounds })); }
 
@@ -1209,15 +1222,15 @@ function DartCamera(api) {
     if (a === "cancel") { pick = -1; return draw(); }
     if (a === "num") {
       var n = +t.getAttribute("data-n"), i = Math.min(pick, st.darts.length); pick = -1;
-      api.set(i, { m: n === 0 ? 1 : n === 25 ? Math.min(pickM, 2) : pickM, n: n }); if (dots[i]) dots[i].sure = true; paint(); return check(true);
+      api.set(i, { m: n === 0 ? 1 : n === 25 ? Math.min(pickM, 2) : pickM, n: n }); if (dots[i]) dots[i].sure = true; fixed = true; paint(); return check(true);
     }
-    if (a === "del") { if (pick < st.darts.length) { api.remove(pick); dots.splice(pick, 1); } pick = -1; paint(); return check(true); }
+    if (a === "del") { if (pick < st.darts.length) { api.remove(pick); dots.splice(pick, 1); fixed = true; } pick = -1; paint(); return check(true); }
     if (a === "next") {
       // Von Hand weiter: was jetzt steckt, gilt nach dem Ziehen wieder als leer
       var was = waiting; commit(); if (!was) api.saySum();
       empty = prev = null; marks = []; stack = []; calm = 0; shots = []; text = "Erst ziehen, dann merke ich mir die leere Scheibe …"; warn = false; paint(); return draw();
     }
-    if (a === "back") { waiting = false; dots = []; api.back(); empty = prev = null; marks = []; stack = []; calm = 0; shots = []; text = "Zurückgenommen. Scheibe leer lassen …"; warn = false; paint(); return draw(); }
+    if (a === "back") { waiting = false; dots = []; fixed = false; api.back(); empty = prev = null; marks = []; stack = []; calm = 0; shots = []; text = "Zurückgenommen. Scheibe leer lassen …"; warn = false; paint(); return draw(); }
   }
   function btn(a, label, cls, extra) { return '<button class="' + (cls || "btn") + '" data-a="' + a + '"' + (extra || "") + ">" + label + "</button>"; }
   function draw() {

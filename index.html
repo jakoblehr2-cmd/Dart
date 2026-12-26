@@ -1995,29 +1995,30 @@ function DartCamera(api) {
   var CALLER = [[180, 1.7, .7, 1], [140, 1.5, .85, 1], [100, 1.3, 1, 1], [60, 1.12, 1.05, .9], [0, 1, 1, .75]];
   // Eigener Ansager: fertige Aufnahmen aus stimme.bin (Männerstimme, je nach Punkten ruhig bis schreiend).
   // Aufbau: 4 Byte Länge, dann JSON {name: [Anfang, Länge, Sekunden]}, dann die MP3s. Fehlt die Datei, spricht das Gerät selbst.
-  var AC = window.AudioContext || window.webkitAudioContext, actx = null, clips = null, loading = false, playing = [], turnNo = 0, late = null;
+  var AC = window.AudioContext || window.webkitAudioContext, actx = null, clips = null, loading = false, playing = [], turnNo = 0, late = null, retryAt = 0;
   var canTalk = canSpeak || !!AC;
+  function noClips() { loading = false; retryAt = Date.now() + 60000; if (late) speak(late.text, late.pts); late = null; }
   function wakeAudio() {
     if (!voice || !AC) return;
     try {
       if (navigator.audioSession) navigator.audioSession.type = "playback"; // iPhone: auch bei Stummschalter hörbar
       actx = actx || new AC(); if (actx.state !== "running" && actx.resume) actx.resume();
     } catch (e) {}
-    if (clips || loading || !window.Uint8Array) return;
+    if (clips || loading || !window.Uint8Array || Date.now() < retryAt) return;
     loading = true;
     try {
       var x = new XMLHttpRequest(); x.open("GET", "stimme.bin"); x.responseType = "arraybuffer";
       x.onload = function () {
         loading = false;
         try {
-          var b = x.response, n = new DataView(b).getUint32(0), t = String.fromCharCode.apply(null, new Uint8Array(b, 4, 20)); if (t.charAt(0) !== "{") return;
+          var b = x.response, n = new DataView(b).getUint32(0), t = String.fromCharCode.apply(null, new Uint8Array(b, 4, 20)); if (t.charAt(0) !== "{") return noClips();
           var u = new Uint8Array(b, 4, n), j = ""; for (var i = 0; i < n; i++) j += String.fromCharCode(u[i]);
           clips = { data: b, at: 4 + n, idx: JSON.parse(j) };
           if (late && Date.now() - late.t < 4000) playClips(late.k); late = null;
-        } catch (e) {}
+        } catch (e) { noClips(); }
       };
-      x.onerror = function () { loading = false; clips = null; }; x.send();
-    } catch (e) { loading = false; }
+      x.onerror = noClips; x.send();
+    } catch (e) { noClips(); }
   }
   function playClips(keys) {
     if (!clips || !actx || !keys || !keys.every(function (k) { return clips.idx[k]; })) return false;
@@ -2039,7 +2040,11 @@ function DartCamera(api) {
   }
   function say(text, pts, keys) {
     if (!voice || playClips(keys)) return;
-    if (loading && keys) { late = { k: keys, t: Date.now() }; return; }
+    if (loading && keys) { late = { k: keys, t: Date.now(), text: text, pts: pts }; return; }
+    speak(text, pts);
+  }
+  // Ersatz ohne Internet: die Stimme des Geräts
+  function speak(text, pts) {
     if (!canSpeak) return;
     var c = CALLER.filter(function (x) { return (pts || 0) >= x[0]; })[0];
     try {

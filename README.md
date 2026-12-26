@@ -14,6 +14,7 @@ Kleine Web-App für den Dartabend. Auf dem Startbildschirm wählt man **Einzelsp
 - Auf raw.githack.com meldet die App selbst, wenn es eine neue Version gibt, und lädt sie mit einem Tipp – Namen, Fotos und Turnier bleiben erhalten
 - Feste Paarungen für Runde 1 (optional, auch wer das Freilos bekommt); der Rest wird ausgelost
 - Bei den Platzierungsspielen (Finale, Spiel um Platz …) im Zähler 301/501/701 und Single/Double Out wählbar, solange noch kein Dart geworfen ist
+- Vor dem ersten Dart wählbar, wer nach dem Ausbullen beginnt; auf Wunsch sagt der Zähler jede Aufnahme laut an (Lautsprecher-Knopf)
 - Punktezähler für 501/301 (Double oder Single Out): Dart für Dart eingeben (Single/Double/Triple), Aufnahme wird automatisch summiert, Rest und Checkout-Vorschlag live, Überwerfen-Erkennung, Legs, Schnitt, Rückgängig; passt ohne Scrollen auf einen Handybildschirm
 - Spielreihenfolge: alle offenen Spiele der Reihe nach (läuft / als Nächstes / bereit / wartet), gespielte Spiele aufklappbar
 - QR-Code für alle: Freunde scannen ihn, wählen ihren Namen und sehen live, wann sie dran sind, gegen wen und wie weit sie sind

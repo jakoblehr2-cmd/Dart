@@ -737,6 +737,17 @@
     S.results[L.id] = r;
   }
   function snapshot(L) { var s = JSON.parse(JSON.stringify(L)); delete s.hist; L.hist.push(s); if (L.hist.length > 80) L.hist.shift(); }
+  // Ansage über die Sprachausgabe des Geräts
+  var VOICE_KEY = "dart-turnier-ansage", canSpeak = !!(window.speechSynthesis && window.SpeechSynthesisUtterance), voice = false;
+  try { voice = localStorage.getItem(VOICE_KEY) === "1"; } catch (e) {}
+  function say(text) {
+    if (!voice || !canSpeak) return;
+    try {
+      window.speechSynthesis.cancel();
+      var u = new SpeechSynthesisUtterance(String(text)); u.lang = "de-DE";
+      window.speechSynthesis.speak(u);
+    } catch (e) {}
+  }
   function visitSum(L) { return L.darts.reduce(function (s, d) { return s + dVal(d); }, 0); }
 
   function addDart(n) {
@@ -754,6 +765,7 @@
   function endVisit(bust) {
     var L = cur(), t = L.turn, sum = visitSum(L), who = L.names[t];
     if (!L.darts.length) snapshot(L);
+    var won = !bust && L.rest[t] === sum;
     L.stats[t].visits++;
     var st = L.stats[t];
     function inc(k) { st[k] = (st[k] || 0) + 1; }
@@ -793,6 +805,7 @@
         writeResult(L);
       } else L.turn = 1 - t;
     }
+    say(bust ? "Überworfen" : L.done ? sum + ". Spiel gewonnen, " + who : won ? sum + ". Leg für " + who : sum);
     L.darts = []; L.mod = 1;
     keepStats(L);
     save(); render();
@@ -830,7 +843,11 @@
     var sum = visitSum(L), dbl = lDouble(L);
     var h = '<div class="ov" role="dialog" aria-modal="true" aria-label="Punktezähler"><div class="sheet">';
     h += '<div class="sheet-head"><div class="eyebrow">' + title + " · " + esc(L.mode) + " · First to " + L.firstTo + "</div>" +
+      (canSpeak ? '<button class="x snd" id="c-voice" aria-pressed="' + voice + '" aria-label="Punkte ansagen">' + (voice ? "🔊" : "🔇") + "</button>" : "") +
       '<button class="x" id="c-close" aria-label="Zähler schließen">✕</button></div>';
+    if (freshMatch(L)) {
+      h += '<div class="cmode"><span>Ausgebullt – wer beginnt?</span>' + seg("data-first", [[0, esc(L.names[0])], [1, esc(L.names[1])]], L.turn) + "</div>";
+    }
     // Vor dem ersten Dart lässt sich der Modus nur für dieses Spiel umstellen
     if (L.kind === "match" && freshMatch(L) && placeMatch(m)) {
       h += '<div class="cmode"><span>Dieses Spiel:</span>' + seg("data-cm", [[301, "301"], [501, "501"], [701, "701"]], lStart(L)) +
@@ -1021,6 +1038,15 @@
     if (t.dataset.go) return openCounter(t.dataset.go);
     if (t.dataset.dart) return addDart(+t.dataset.dart);
     if (t.dataset.mod && cur()) { var L = cur(); L.mod = L.mod === +t.dataset.mod ? 1 : +t.dataset.mod; save(); return render(); }
+    if (t.id === "c-voice") {
+      voice = !voice; try { localStorage.setItem(VOICE_KEY, voice ? "1" : "0"); } catch (err) {}
+      if (voice) say("Ansage an"); else if (canSpeak) window.speechSynthesis.cancel();
+      return render();
+    }
+    if (t.dataset.first && cur() && freshMatch(cur())) {
+      var FL = cur(); FL.turn = FL.starter = FL.firstStarter = +t.dataset.first; note = null;
+      save(); return render();
+    }
     if (t.id === "c-back") return back();
     if ((t.dataset.cm || t.dataset.cout) && cur() && freshMatch(cur()) && placeMatch(findMatch(cur().id))) {
       var CL = cur();

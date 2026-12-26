@@ -144,6 +144,98 @@ var DartVision = (function () {
     return { pts: p, H: H, quality: best };
   }
 
+  // ---------- Scheibe selbst finden ----------
+  // Grün gibt es an der Scheibe nur an den Ringen und am Bull. Die äußersten grünen Felder liegen auf
+  // einer Ellipse (Doppelring). Mit ihr und der Lage des Bulls steht die Abbildung bis auf die Drehung fest.
+  function shrink(img, max) {
+    var f = Math.max(1, Math.max(img.width, img.height) / max), w = Math.round(img.width / f), h = Math.round(img.height / f), o = new Uint8ClampedArray(w * h * 4), d = img.data, W = img.width;
+    for (var y = 0; y < h; y++) for (var x = 0; x < w; x++) {
+      var x0 = Math.floor(x * f), x1 = Math.min(W, Math.max(x0 + 1, Math.floor((x + 1) * f))), y0 = Math.floor(y * f), y1 = Math.min(img.height, Math.max(y0 + 1, Math.floor((y + 1) * f))), r = 0, g = 0, b = 0, n = 0;
+      for (var Y = y0; Y < y1; Y++) for (var X = x0; X < x1; X++) { var i = (Y * W + X) * 4; r += d[i]; g += d[i + 1]; b += d[i + 2]; n++; }
+      i = (y * w + x) * 4; o[i] = r / n; o[i + 1] = g / n; o[i + 2] = b / n; o[i + 3] = 255;
+    }
+    return { width: w, height: h, data: o, f: f };
+  }
+  // Ellipse durch Punkte: Ausgleich von a x² + b xy + c y² + d x + e y = 1 -> Mitte und Achsen
+  function ellipse(p) {
+    var i, j, k, mx = 0, my = 0, n = p.length, s = 0;
+    for (i = 0; i < n; i++) { mx += p[i][0]; my += p[i][1]; } mx /= n; my /= n;
+    for (i = 0; i < n; i++) s += Math.abs(p[i][0] - mx) + Math.abs(p[i][1] - my); s = s / n || 1;
+    var A = [], b = [0, 0, 0, 0, 0]; for (i = 0; i < 5; i++) A.push([0, 0, 0, 0, 0]);
+    for (i = 0; i < n; i++) {
+      var x = (p[i][0] - mx) / s, y = (p[i][1] - my) / s, v = [x * x, x * y, y * y, x, y];
+      for (j = 0; j < 5; j++) { b[j] += v[j]; for (k = 0; k < 5; k++) A[j][k] += v[j] * v[k]; }
+    }
+    var q = solve(A, b); if (!q) return null;
+    var det = 4 * q[0] * q[2] - q[1] * q[1]; if (det <= 1e-9) return null;
+    var cx = (q[1] * q[4] - 2 * q[2] * q[3]) / det, cy = (q[1] * q[3] - 2 * q[0] * q[4]) / det;
+    var g = 1 + q[0] * cx * cx + q[1] * cx * cy + q[2] * cy * cy; if (g <= 0) return null;
+    var th = .5 * Math.atan2(q[1], q[0] - q[2]), c = Math.cos(th), t = Math.sin(th);
+    var l1 = (q[0] * c * c + q[1] * c * t + q[2] * t * t) / g, l2 = (q[0] * t * t - q[1] * c * t + q[2] * c * c) / g;
+    if (l1 <= 0 || l2 <= 0) return null;
+    return { x: cx * s + mx, y: cy * s + my, a: s / Math.sqrt(l1), b: s / Math.sqrt(l2), t: th };
+  }
+  function mul(a, b) { var o = []; for (var i = 0; i < 3; i++) for (var j = 0; j < 3; j++) o.push(a[i * 3] * b[j] + a[i * 3 + 1] * b[3 + j] + a[i * 3 + 2] * b[6 + j]); return o; }
+  // Abbildung, bei der der Doppelring auf der Ellipse liegt und das Bull bei (px, py) in deren Einheitskreis
+  function fromEllipse(e, px, py, rot) {
+    var c = Math.cos(e.t), s = Math.sin(e.t), r = Math.sqrt(px * px + py * py), k = Math.sqrt(1 - r * r), w = Math.atan2(py, px), cw = Math.cos(w), sw = Math.sin(w);
+    var A = [e.a * c, -e.b * s, e.x, e.a * s, e.b * c, e.y, 0, 0, 1];
+    var T = [1, 0, r, 0, k, 0, r, 0, 1], R1 = [cw, -sw, 0, sw, cw, 0, 0, 0, 1], R2 = [cw, sw, 0, -sw, cw, 0, 0, 0, 1];
+    var M = mul(A, mul(R1, mul(T, R2))), i = invert(M), c0 = apply(M, 0, 0);
+    // Drehung: Feld 20 zeigt im Bild nach oben, rot dreht davon weg
+    var u = apply(i, c0[0], c0[1] - .2 * Math.min(e.a, e.b)), al = Math.atan2(u[0], -u[1]) + rot, ca = Math.cos(al) / 166, sa = Math.sin(al) / 166;
+    var H = mul(M, [ca, -sa, 0, sa, ca, 0, 0, 0, 1]); return H.map(function (v) { return v / H[8]; });
+  }
+  function locate(img) {
+    var im = shrink(img, 480), w = im.width, h = im.height, c = chroma(im, 1), soft = chroma(im, 2), seed = 1, best = null, i, k;
+    function rnd() { seed = seed * 16807 % 2147483647; return seed / 2147483647; }
+    [.035, .06, .1].forEach(function (thr) {
+      var pts = [], x, y;
+      for (y = 2; y < h - 2; y++) for (x = 2; x < w - 2; x++) if (c[y * w + x] < -thr) pts.push([x, y]);
+      if (pts.length < 60) return;
+      // Schwerpunkt des Grüns, zweimal ohne die Ausreißer nachgezogen
+      var cx = median(pts.map(function (p) { return p[0]; })), cy = median(pts.map(function (p) { return p[1]; }));
+      var ds = median(pts.map(function (p) { return Math.sqrt(Math.pow(p[0] - cx, 2) + Math.pow(p[1] - cy, 2)); }));
+      var near = pts.filter(function (p) { return Math.sqrt(Math.pow(p[0] - cx, 2) + Math.pow(p[1] - cy, 2)) < 3.2 * ds; }), rim = [];
+      // Je Richtung die äußersten grünen Punkte
+      var bins = []; for (i = 0; i < 90; i++) bins.push([]);
+      near.forEach(function (p) { bins[Math.floor((Math.atan2(p[1] - cy, p[0] - cx) + Math.PI) / (2 * Math.PI) * 89.99)].push([Math.sqrt(Math.pow(p[0] - cx, 2) + Math.pow(p[1] - cy, 2)), p]); });
+      bins.forEach(function (b) { b.sort(function (a, z) { return z[0] - a[0]; }); if (b.length > 2) rim.push(b[1][1]); });
+      if (rim.length < 14) return;
+      var found = [];
+      for (var it = 0; it < 500; it++) {
+        var s = []; for (k = 0; k < 5; k++) s.push(rim[Math.floor(rnd() * rim.length)]);
+        var e = ellipse(s); if (!e || Math.min(e.a, e.b) < 18 || Math.max(e.a, e.b) > Math.max(w, h) * .75 || Math.max(e.a, e.b) > 3.2 * Math.min(e.a, e.b)) continue;
+        var ct = Math.cos(e.t), st = Math.sin(e.t), inl = [], n = 0;
+        for (k = 0; k < rim.length; k++) {
+          var X = rim[k][0] - e.x, Y = rim[k][1] - e.y, d = Math.sqrt(Math.pow((X * ct + Y * st) / e.a, 2) + Math.pow((-X * st + Y * ct) / e.b, 2));
+          if (Math.abs(d - 1) < .035) { inl.push(rim[k]); n++; }
+        }
+        found.push([n, inl]);
+      }
+      found.sort(function (a, b) { return b[0] - a[0]; });
+      var used = [];
+      for (i = 0; i < found.length && used.length < 5; i++) {
+        var f = found[i][0] >= 10 && ellipse(found[i][1]); if (!f) continue;
+        // Außenrand -> Ringmitte
+        f.a *= .985; f.b *= .985;
+        if (used.some(function (u) { return Math.abs(u.x - f.x) + Math.abs(u.y - f.y) + Math.abs(u.a - f.a) + Math.abs(u.b - f.b) < .04 * f.a; })) continue;
+        used.push(f);
+        var top = [];
+        for (var px = -.32; px <= .321; px += .04) for (var py = -.32; py <= .321; py += .04) if (px * px + py * py < .11) for (var ro = -18; ro < 18; ro += 3) {
+          var H = fromEllipse(f, px, py, ro * Math.PI / 180), v = fit(soft, w, h, H) - Math.abs(ro) * .0012; top.push([v, H]);
+        }
+        top.sort(function (a, b) { return b[0] - a[0]; });
+        for (k = 0; k < 3; k++) if (!best || top[k][0] > best.v - .05) {
+          var r = refine(im, ANCHORS.map(function (q) { return apply(top[k][1], q[0], q[1]); }));
+          if (!best || r.quality > best.v) best = { v: r.quality, pts: r.pts };
+        }
+      }
+    });
+    if (!best || best.v < .16) return null;
+    return refine(img, best.pts.map(function (q) { return [(q[0] + .5) * im.f - .5, (q[1] + .5) * im.f - .5]; }));
+  }
+
   // ---------- Kameralage ----------
   // Aus der Abbildung folgt, wohin ein senkrecht steckender Dart im Bild zeigt. Damit ist klar,
   // welches Ende des Flecks die Spitze ist.
@@ -364,12 +456,14 @@ var DartVision = (function () {
       for (var y = Math.max(0, Math.floor(Y - r)); y <= Math.min(D.h - 1, Y + r); y++) for (var x = Math.max(0, Math.floor(X - r)); x <= Math.min(D.w - 1, X + r); x++) if ((x - X) * (x - X) + (y - Y) * (y - Y) <= r * r) D.ev[y * D.w + x] = D.ax[y * D.w + x] = 0;
     }
   }
+  // Ein zweiter Dart im selben Bild ist selten; Reste des ersten (Flight, Schatten) erreichen bis etwa 33
+  var SECOND = 36;
   var MINV = 9; // so viel Übereinstimmung braucht es, damit etwas als Dart zählt
   // ref/cur: Ausschnitt G.box vor und nach dem Wurf; max = höchstens so viele neue Darts
   function detect(ref, cur, G, max) {
     var D = difference(ref, cur, G.box.w, G.box.h), out = [];
     while (out.length < (max || 1)) {
-      var f = findDart(D, G); if (!f || f.v < (out.length ? 2 * MINV : MINV)) { if (!out.length) D.best = f; break; }
+      var f = findDart(D, G); if (!f || f.v < (out.length ? SECOND : MINV)) { if (!out.length) D.best = f; break; }
       f = sharpen(D, G, f);
       var sc = score(f.x, f.y), p = apply(G.H, f.x, f.y);
       out.push({ m: sc.m, n: sc.n, edge: sc.edge, x: f.x, y: f.y, px: p[0], py: p[1], a: f.a, b: f.b, L: f.L, v: f.v, lead: f.lead, sure: G.tilt > 15 && f.v > 16 && f.lead > 1.5 && sc.edge > 2 });
@@ -379,7 +473,7 @@ var DartVision = (function () {
   }
 
   return { ORDER: ORDER, R: R, ANCHORS: ANCHORS, homography: homography, apply: apply, invert: invert, score: score,
-           refine: refine, chroma: chroma, fit: fit, blur: blur,
+           refine: refine, locate: locate, chroma: chroma, fit: fit, blur: blur,
            pose: pose, lift: lift, setup: setup, difference: difference, judge: judge, detect: detect };
 })();
 if (typeof module !== "undefined") module.exports = DartVision;

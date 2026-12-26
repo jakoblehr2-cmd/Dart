@@ -747,12 +747,59 @@
   // Je besser die Aufnahme, desto mehr geht der Ansager mit: [ab Punkten, Tonhöhe, Tempo, Lautstärke].
   // Ganz oben wird langsamer gesprochen, so wie echte Caller die 180 langziehen.
   var CALLER = [[180, 1.7, .7, 1], [140, 1.5, .85, 1], [100, 1.3, 1, 1], [60, 1.12, 1.05, .9], [0, 1, 1, .75]];
-  function say(text, pts) {
-    if (!voice || !canSpeak) return;
+  // Eigener Ansager: fertige Aufnahmen aus stimme.bin (Männerstimme, je nach Punkten ruhig bis schreiend).
+  // Aufbau: 4 Byte Länge, dann JSON {name: [Anfang, Länge, Sekunden]}, dann die MP3s. Fehlt die Datei, spricht das Gerät selbst.
+  var AC = window.AudioContext || window.webkitAudioContext, actx = null, clips = null, loading = false, playing = [], turnNo = 0, late = null;
+  var canTalk = canSpeak || !!AC;
+  function wakeAudio() {
+    if (!voice || !AC) return;
+    try {
+      if (navigator.audioSession) navigator.audioSession.type = "playback"; // iPhone: auch bei Stummschalter hörbar
+      actx = actx || new AC(); if (actx.state !== "running" && actx.resume) actx.resume();
+    } catch (e) {}
+    if (clips || loading || !window.Uint8Array) return;
+    loading = true;
+    try {
+      var x = new XMLHttpRequest(); x.open("GET", "stimme.bin"); x.responseType = "arraybuffer";
+      x.onload = function () {
+        loading = false;
+        try {
+          var b = x.response, n = new DataView(b).getUint32(0), t = String.fromCharCode.apply(null, new Uint8Array(b, 4, 20)); if (t.charAt(0) !== "{") return;
+          var u = new Uint8Array(b, 4, n), j = ""; for (var i = 0; i < n; i++) j += String.fromCharCode(u[i]);
+          clips = { data: b, at: 4 + n, idx: JSON.parse(j) };
+          if (late && Date.now() - late.t < 4000) playClips(late.k); late = null;
+        } catch (e) {}
+      };
+      x.onerror = function () { loading = false; clips = null; }; x.send();
+    } catch (e) { loading = false; }
+  }
+  function playClips(keys) {
+    if (!clips || !actx || !keys || !keys.every(function (k) { return clips.idx[k]; })) return false;
+    var my = ++turnNo, buf = [], left = keys.length;
+    playing.forEach(function (p) { try { p.stop(); } catch (e) {} }); playing = [];
+    if (actx.state !== "running" && actx.resume) actx.resume();
+    keys.forEach(function (k, i) {
+      var c = clips.idx[k]; actx.decodeAudioData(clips.data.slice(clips.at + c[0], clips.at + c[0] + c[1]), function (d) {
+        buf[i] = d; if (--left || my !== turnNo) return;
+        var t = actx.currentTime + .03;
+        buf.forEach(function (d, i) { var q = actx.createBufferSource(); q.buffer = d; q.connect(actx.destination); q.start(t); t += clips.idx[keys[i]][2]; /* gesprochene Länge ohne Nachhall */ playing.push(q); });
+      }, function () {});
+    });
+    return true;
+  }
+  function manVoice() {
+    var v = []; try { v = window.speechSynthesis.getVoices().filter(function (x) { return /^de/i.test(x.lang); }); } catch (e) {}
+    return v.filter(function (x) { return /martin|markus|viktor|yannick|conrad|stefan|hans|\bmale/i.test(x.name); })[0];
+  }
+  function say(text, pts, keys) {
+    if (!voice || playClips(keys)) return;
+    if (loading && keys) { late = { k: keys, t: Date.now() }; return; }
+    if (!canSpeak) return;
     var c = CALLER.filter(function (x) { return (pts || 0) >= x[0]; })[0];
     try {
       window.speechSynthesis.cancel();
       var u = new SpeechSynthesisUtterance(text + (c[0] >= 100 ? "!" : "")); u.lang = "de-DE";
+      var man = manVoice(); if (man) u.voice = man;
       u.pitch = c[1]; u.rate = c[2]; u.volume = c[3];
       window.speechSynthesis.speak(u);
     } catch (e) {}
@@ -785,7 +832,7 @@
   // Leg- und Spielgewinn wird immer gefeiert, Überworfen immer nüchtern gesagt
   function sayVisit(L, bust) {
     var sum = visitSum(L), won = !bust && L.rest[L.turn] === sum;
-    say(visitText(L, bust), bust ? 0 : won ? Math.max(sum, 140) : sum);
+    say(visitText(L, bust), bust ? 0 : won ? Math.max(sum, 140) : sum, bust ? ["bust"] : won ? [sum, L.legs[L.turn] + 1 >= L.firstTo ? "win" : "leg"] : [sum]);
   }
   function endVisit(bust, quiet) {
     var L = cur(), t = L.turn, sum = visitSum(L), who = L.names[t];
@@ -858,7 +905,7 @@
   // Die Kamera schreibt in dieselbe Aufnahme (L.darts) wie die Tasten. Abgeschlossen wird erst,
   // wenn die Darts gezogen sind, damit man falsch Erkanntes vorher korrigieren kann.
   var lastSum = 0, cam = DartCamera({
-    esc: esc, label: dLabel, say: say, canSpeak: canSpeak,
+    esc: esc, label: dLabel, say: say, canSpeak: canTalk,
     voiceOn: function () { return voice; }, voice: toggleVoice,
     state: function () {
       var L = cur(); if (!L || !L.open) return null;
@@ -869,13 +916,13 @@
     remove: function (i) { var L = cur(); L.darts.splice(i, 1); if (!L.darts.length) L.hist.pop(); save(); render(); },
     announce: function () { var L = cur(); sayVisit(L, verdict(L).bust); },
     commit: function () { var L = cur(); lastSum = visitSum(L); endVisit(verdict(L).bust, true); },
-    saySum: function () { say(lastSum, lastSum); },
+    saySum: function () { say(lastSum, lastSum, [lastSum]); },
     back: back, closed: render,
     share: saveFile
   });
   function toggleVoice() {
     voice = !voice; try { localStorage.setItem(VOICE_KEY, voice ? "1" : "0"); } catch (err) {}
-    if (voice) say("Ansage an"); else if (canSpeak) window.speechSynthesis.cancel();
+    if (voice) { wakeAudio(); say("Ansage an", 0, ["on"]); } else if (canSpeak) window.speechSynthesis.cancel();
   }
 
   function renderCounter(T) {
@@ -891,7 +938,7 @@
     var sum = visitSum(L), dbl = lDouble(L);
     var h = '<div class="ov" role="dialog" aria-modal="true" aria-label="Punktezähler"><div class="sheet">';
     h += '<div class="sheet-head"><div class="eyebrow">' + title + " · " + esc(L.mode) + " · First to " + L.firstTo + "</div>" +
-      (canSpeak ? '<button class="x snd" id="c-voice" aria-pressed="' + voice + '" aria-label="Punkte ansagen">' + (voice ? "🔊" : "🔇") + "</button>" : "") +
+      (canTalk ? '<button class="x snd" id="c-voice" aria-pressed="' + voice + '" aria-label="Punkte ansagen">' + (voice ? "🔊" : "🔇") + "</button>" : "") +
       (L.done ? "" : '<button class="x" id="c-cam" aria-label="Mit Kamera zählen">📷</button>') +
       '<button class="x" id="c-close" aria-label="Zähler schließen">✕</button></div>';
     if (freshMatch(L)) {
@@ -1102,7 +1149,7 @@
       setMatchMode(CL, t.dataset.cm ? +t.dataset.cm : lStart(CL), t.dataset.cout || (lDouble(CL) ? "Double" : "Single"));
       save(); return render();
     }
-    if (t.id === "c-cam") { if (canSpeak && !voice) toggleVoice(); return cam.open(); }
+    if (t.id === "c-cam") { if (canTalk && !voice) toggleVoice(); return cam.open(); }
     if (t.id === "c-ok") return endVisit(false);
     if (t.id === "c-close") { cur().open = false; if (cur().done) setCur(null); save(); return render(); }
     if (t.id === "c-done") { if (S.screen !== "single") S.liveId = null; setCur(null); note = null; save(); return render(); }
@@ -1185,6 +1232,9 @@
       if (nx) nx.focus(); else document.getElementById("start").focus();
     }
   });
+
+  // Ton darf erst nach einer Berührung starten
+  document.addEventListener("click", wakeAudio, true); document.addEventListener("touchend", wakeAudio, true);
 
   render();
 })();

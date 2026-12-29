@@ -236,6 +236,127 @@ var DartVision = (function () {
     return refine(img, best.pts.map(function (q) { return [(q[0] + .5) * im.f - .5, (q[1] + .5) * im.f - .5]; }));
   }
 
+  // ---------- Wackeln ausgleichen ----------
+  // Rund 70 markante Stellen der Scheibe werden in jedem Bild wiedergefunden. Daraus folgt, wie sich das
+  // Handy gegenüber dem ersten Bild bewegt hat; alles Weitere rechnet dann im ersten Bild.
+  function gray(d, w, h, x, y) {
+    if (x < 0) x = 0; else if (x > w - 1.01) x = w - 1.01; if (y < 0) y = 0; else if (y > h - 1.01) y = h - 1.01;
+    var a = x | 0, b = y | 0, i = (b * w + a) * 4, fx = x - a, fy = y - b, j = i + w * 4;
+    return ((d[i] + d[i + 1] + d[i + 2]) * (1 - fx) + (d[i + 4] + d[i + 5] + d[i + 6]) * fx) * (1 - fy) + ((d[j] + d[j + 1] + d[j + 2]) * (1 - fx) + (d[j + 4] + d[j + 5] + d[j + 6]) * fx) * fy;
+  }
+  var HALF = 4, SIDE = 9, STEPS = [4, 2];
+  function patch(d, w, h, H, x, y, st) {
+    var o = new Float32Array(SIDE * SIDE), i, j, s = 0, k = 0, e = st / 4, q, m;
+    for (j = -HALF; j <= HALF; j++) for (i = -HALF; i <= HALF; i++) {
+      q = x + i * st; m = y + j * st; var z = H[6] * q + H[7] * m + H[8], u = (H[0] * q + H[1] * m + H[2]) / z, v = (H[3] * q + H[4] * m + H[5]) / z;
+      s += o[k++] = gray(d, w, h, u - e, v - e) + gray(d, w, h, u + e, v - e) + gray(d, w, h, u - e, v + e) + gray(d, w, h, u + e, v + e);
+    }
+    s /= k; q = 0; for (i = 0; i < k; i++) { o[i] -= s; q += o[i] * o[i]; }
+    q = Math.sqrt(q) || 1; for (i = 0; i < k; i++) o[i] /= q; // Helligkeit und Kontrast spielen keine Rolle
+    o.size = q; return o;
+  }
+  function anchor(d, w, h, x, y, st) {
+    var I = [1, 0, 0, 0, 1, 0, 0, 0, 1], t = patch(d, w, h, I, x, y, st), r = patch(d, w, h, I, x + 1, y, st), l = patch(d, w, h, I, x - 1, y, st), b = patch(d, w, h, I, x, y + 1, st), a = patch(d, w, h, I, x, y - 1, st);
+    var gx = new Float32Array(t.length), gy = new Float32Array(t.length), A = 0, B = 0, C = 0, i;
+    for (i = 0; i < t.length; i++) { gx[i] = (r[i] - l[i]) / 2; gy[i] = (b[i] - a[i]) / 2; A += gx[i] * gx[i]; B += gx[i] * gy[i]; C += gy[i] * gy[i]; }
+    var det = A * C - B * B, tr = (A + C) / 2;
+    return { t: t, gx: gx, gy: gy, A: A, B: B, C: C, det: det, v: t.size > 300 ? (tr - Math.sqrt(Math.max(0, tr * tr - det))) * Math.min(t.size, 3000) : 0 };
+  }
+  // Abbildung aus vielen Punktpaaren, Ausreißer (Hand, Darts) verlieren ihr Gewicht
+  function manyFit(P, Q, wt, cx, cy, s) {
+    var w = wt.slice(), H = null, it, i, a, b;
+    for (it = 0; it < 6; it++) {
+      var A = [], B = [0, 0, 0, 0, 0, 0, 0, 0]; for (a = 0; a < 8; a++) A.push([0, 0, 0, 0, 0, 0, 0, 0]);
+      for (i = 0; i < P.length; i++) if (w[i] > 0) {
+        var x = (P[i][0] - cx) / s, y = (P[i][1] - cy) / s, u = (Q[i][0] - cx) / s, v = (Q[i][1] - cy) / s, r1 = [x, y, 1, 0, 0, 0, -u * x, -u * y], r2 = [0, 0, 0, x, y, 1, -v * x, -v * y];
+        for (a = 0; a < 8; a++) { for (b = 0; b < 8; b++) A[a][b] += w[i] * (r1[a] * r1[b] + r2[a] * r2[b]); B[a] += w[i] * (r1[a] * u + r2[a] * v); }
+      }
+      var k = solve(A, B); if (!k) return null; k.push(1);
+      H = mul(mul([s, 0, cx, 0, s, cy, 0, 0, 1], k), [1 / s, 0, -cx / s, 0, 1 / s, -cy / s, 0, 0, 1]);
+      var e = P.map(function (p, j) { var q = apply(H, p[0], p[1]); return Math.sqrt(Math.pow(q[0] - Q[j][0], 2) + Math.pow(q[1] - Q[j][1], 2)); });
+      var c = Math.max(.8, 4 * median(e.filter(function (z, j) { return wt[j] > 0; })));
+      for (i = 0; i < w.length; i++) { var z = e[i] / c; w[i] = z < 1 ? wt[i] * Math.pow(1 - z * z, 2) : 0; }
+    }
+    return { H: H, w: w };
+  }
+  function tracker(img, G) {
+    var w = img.width, h = img.height, d = img.data, b = G.box, cell = Math.max(b.w, b.h) / 10, best = {}, x, y, k, pts = [], cx = b.x + b.w / 2, cy = b.y + b.h / 2, s = Math.max(b.w, b.h) / 2;
+    for (y = 20; y < h - 20; y += 6) for (x = 20; x < w - 20; x += 6) {
+      var m = apply(G.inv, x, y); if (m[0] * m[0] + m[1] * m[1] > 215 * 215) continue;
+      var a = anchor(d, w, h, x, y, STEPS[1]); k = Math.floor(x / cell) + "," + Math.floor(y / cell);
+      if (a.v > 0 && (!best[k] || a.v > best[k].v)) best[k] = { v: a.v, p: [x, y], a: [null, a] };
+    }
+    for (k in best) { best[k].a[0] = anchor(d, w, h, best[k].p[0], best[k].p[1], STEPS[0]); if (best[k].a[0].det > 0 && best[k].a[1].det > 0) pts.push(best[k]); }
+    var last = [1, 0, 0, 0, 1, 0, 0, 0, 1], thumb = coarse(img, last);
+    // Grobe Helligkeitskarte der Scheibe für größere Sprünge
+    function coarse(im, H) {
+      var o = [], q, i, j; for (j = 0; j < 40; j++) for (i = 0; i < 40; i++) { q = apply(H, b.x + (i + .5) * b.w / 40, b.y + (j + .5) * b.h / 40); o.push(gray(im.data, w, h, q[0] - 3, q[1] - 3) + gray(im.data, w, h, q[0] + 3, q[1] - 3) + gray(im.data, w, h, q[0] - 3, q[1] + 3) + gray(im.data, w, h, q[0] + 3, q[1] + 3)); }
+      return o;
+    }
+    function like(o) { var n = o.length, i, a = 0, c = 0, p = 0, q = 0, r = 0; for (i = 0; i < n; i++) { a += o[i]; c += thumb[i]; } a /= n; c /= n; for (i = 0; i < n; i++) { p += (o[i] - a) * (thumb[i] - c); q += Math.pow(o[i] - a, 2); r += Math.pow(thumb[i] - c, 2); } return p / Math.sqrt(q * r + 1); }
+    function shifted(H, dx, dy) { return mul([1, 0, dx, 0, 1, dy, 0, 0, 1], H); }
+    function jump(im, H) {
+      var top = [-1, H], i, j, st = b.w / 40;
+      [2 * st, st / 2].forEach(function (g, lv) { var base = top[1], n = lv ? 2 : 4; for (j = -n; j <= n; j++) for (i = -n; i <= n; i++) { var K = shifted(base, i * g, j * g), v = like(coarse(im, K)); if (v > top[0]) top = [v, K]; } });
+      return top[1];
+    }
+    function lk(im, H) {
+      var share = 0, r;
+      for (var l = 0; l < 2; l++) {
+        var P = [], Q = [], W = [], lim = STEPS[l] * 3;
+        pts.forEach(function (o) {
+          var a = o.a[l], dx = 0, dy = 0, it, i, c = 0;
+          for (it = 0; it < 6; it++) {
+            var t = patch(im.data, w, h, H, o.p[0] + dx, o.p[1] + dy, STEPS[l]), e = 0, f = 0; c = 0;
+            for (i = 0; i < t.length; i++) { var g = t[i] - a.t[i]; e += g * a.gx[i]; f += g * a.gy[i]; c += t[i] * a.t[i]; }
+            var ux = (a.C * e - a.B * f) / a.det, uy = (a.A * f - a.B * e) / a.det; dx -= ux; dy -= uy;
+            if (Math.abs(dx) + Math.abs(dy) > lim * 2) { c = 0; break; }
+            if (Math.abs(ux) + Math.abs(uy) < .02) break;
+          }
+          P.push(o.p); Q.push(apply(H, o.p[0] + dx, o.p[1] + dy)); W.push(c > .7 ? c : 0);
+        });
+        if (W.filter(function (v) { return v > 0; }).length < 10) return null;
+        r = manyFit(P, Q, W, cx, cy, s); if (!r) return null; H = r.H;
+        share = r.w.filter(function (v) { return v > 0; }).length / pts.length;
+      }
+      return { H: H, share: share };
+    }
+    return {
+      n: pts.length,
+      // H: Punkt im ersten Bild -> Punkt in diesem Bild; null = Scheibe gerade nicht verfolgbar
+      follow: function (im) {
+        if (pts.length < 14) return null;
+        var r = lk(im, last); if (!r || r.share < .45) r = lk(im, jump(im, last));
+        if (!r || r.share < .45) return null;
+        last = r.H;
+        // Auf dem Stativ: kleinste Schwankungen nicht nachrechnen, das hält das Bild scharf
+        var far = [[b.x, b.y], [b.x + b.w, b.y], [b.x, b.y + b.h], [b.x + b.w, b.y + b.h]].reduce(function (m, p) { var q = apply(r.H, p[0], p[1]); return Math.max(m, Math.abs(q[0] - p[0]), Math.abs(q[1] - p[1])); }, 0);
+        r.still = far < .3; return r;
+      },
+      reset: function (H) { last = H; }
+    };
+  }
+  // Ausschnitt b so holen, als hätte sich das Handy nicht bewegt
+  // fill: Bild, aus dem Stellen kommen, die gerade außerhalb der Aufnahme liegen
+  function warp(img, H, b, fill) {
+    var w = img.width, h = img.height, d = img.data, o = new Uint8ClampedArray(b.w * b.h * 4), x, y, k = 0;
+    for (y = b.y; y < b.y + b.h; y++) for (x = b.x; x < b.x + b.w; x++, k += 4) {
+      var z = 1 / (H[6] * x + H[7] * y + H[8]), u = (H[0] * x + H[1] * y + H[2]) * z, v = (H[3] * x + H[4] * y + H[5]) * z;
+      if (fill && (u < 1 || v < 1 || u > w - 2 || v > h - 2)) { o[k] = fill[k]; o[k + 1] = fill[k + 1]; o[k + 2] = fill[k + 2]; o[k + 3] = 255; continue; }
+      if (u < 0) u = 0; else if (u > w - 1.01) u = w - 1.01; if (v < 0) v = 0; else if (v > h - 1.01) v = h - 1.01;
+      var a = u | 0, c = v | 0, i = (c * w + a) * 4, j = i + w * 4, fx = u - a, fy = v - c, A = (1 - fx) * (1 - fy), B = fx * (1 - fy), C = (1 - fx) * fy, D = fx * fy;
+      o[k] = d[i] * A + d[i + 4] * B + d[j] * C + d[j + 4] * D; o[k + 1] = d[i + 1] * A + d[i + 5] * B + d[j + 1] * C + d[j + 5] * D; o[k + 2] = d[i + 2] * A + d[i + 6] * B + d[j + 2] * C + d[j + 6] * D; o[k + 3] = 255;
+    }
+    return o;
+  }
+  // Verkleinern durch echtes Mitteln: Bildrauschen verschwindet, Bewegung bleibt
+  function tiles(d, w, h, f) {
+    var W = Math.floor(w / f), H = Math.floor(h / f), o = new Float32Array(W * H * 3), x, y, i, c, n = f * f;
+    for (y = 0; y < H * f; y++) for (x = 0; x < W * f; x++) { i = (y * w + x) * 4; c = ((y / f | 0) * W + (x / f | 0)) * 3; o[c] += d[i]; o[c + 1] += d[i + 1]; o[c + 2] += d[i + 2]; }
+    for (i = 0; i < o.length; i++) o[i] /= n;
+    return o;
+  }
+
   // ---------- Kameralage ----------
   // Aus der Abbildung folgt, wohin ein senkrecht steckender Dart im Bild zeigt. Damit ist klar,
   // welches Ende des Flecks die Spitze ist.
@@ -473,7 +594,7 @@ var DartVision = (function () {
   }
 
   return { ORDER: ORDER, R: R, ANCHORS: ANCHORS, homography: homography, apply: apply, invert: invert, score: score,
-           refine: refine, locate: locate, chroma: chroma, fit: fit, blur: blur,
+           refine: refine, locate: locate, mul: mul, tracker: tracker, warp: warp, tiles: tiles, chroma: chroma, fit: fit, blur: blur,
            pose: pose, lift: lift, setup: setup, difference: difference, judge: judge, detect: detect };
 })();
 if (typeof module !== "undefined") module.exports = DartVision;

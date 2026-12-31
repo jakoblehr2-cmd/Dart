@@ -60,6 +60,10 @@
 
   // Rolle: "org" darf eintragen (Besitzer oder eigenständige Datei), "view" sieht nur zu.
   var role = window.claude && window.claude.use ? "pending" : "org", art = null;
+  // Über den QR-Code der Anzeige geöffnet: dieses Handy ist nur Kamera und fasst den eigenen Spielstand nicht an
+  var camKey = (location.hash.match(/^#kamera=([\w-]{22})$/) || [])[1];
+  if (camKey) role = "cam";
+  window.addEventListener("hashchange", function () { if (/^#kamera=/.test(location.hash)) location.reload(); });
   var pubTimer = null, pubState = "";
   if (role === "pending") {
     Promise.all([window.claude.use("artifact"), window.claude.use("user")]).then(function (r) {
@@ -75,7 +79,7 @@
   function shouldShare() { return S.phase === "run" || (embedded && embedded.phase === "run"); }
 
   function save() {
-    if (role === "view") return;
+    if (role === "view" || role === "cam") return;
     var h = hashOf(S);
     if (h !== curHash) { curHash = h; S.updated = Date.now(); }
     try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {}
@@ -721,7 +725,7 @@
     var m = compute().all.filter(function (x) { return x.id === id; })[0];
     if (!m || !m.ready) return;
     if (!S.live || S.live.id !== id || S.live.a !== m.a || S.live.b !== m.b || !S.live.darts || !S.live.names) S.live = newLive(m);
-    S.live.open = true; S.liveId = id; note = null;
+    S.live.open = true; S.liveId = id; note = null; bump();
     save(); render();
   }
   function newSingle(starter) {
@@ -729,7 +733,7 @@
     var names = [0, 1].map(function (i) { return (c.names[i] || "").trim() || "Spieler " + (i + 1); });
     if (starter == null) starter = c.starter === "rnd" ? Math.floor(Math.random() * 2) : +c.starter;
     S.slive = freshLive({ kind: "single", mode: mode, firstTo: c.firstTo, names: names }, starter);
-    note = { t: names[starter] + " wirft an. Game on!", ok: true };
+    note = { t: names[starter] + " wirft an. Game on!", ok: true }; bump();
     save(); render();
   }
   function writeResult(L) {
@@ -747,33 +751,47 @@
   // Je besser die Aufnahme, desto mehr geht der Ansager mit: [ab Punkten, Tonhöhe, Tempo, Lautstärke].
   // Ganz oben wird langsamer gesprochen, so wie echte Caller die 180 langziehen.
   var CALLER = [[180, 1.7, .7, 1], [140, 1.5, .85, 1], [100, 1.3, 1, 1], [60, 1.12, 1.05, .9], [0, 1, 1, .75]];
-  // Eigener Ansager: fertige Aufnahmen aus stimme.bin (Männerstimme, je nach Punkten ruhig bis schreiend).
-  // Aufbau: 4 Byte Länge, dann JSON {name: [Anfang, Länge, Sekunden]}, dann die MP3s. Fehlt die Datei, spricht das Gerät selbst.
-  var AC = window.AudioContext || window.webkitAudioContext, actx = null, clips = null, loading = false, playing = [], turnNo = 0, late = null, retryAt = 0;
+  // Fertige Aufnahmen je Ansager, nach Punkten ruhig bis schreiend, dazu Sprüche für schlechte Würfe.
+  // Aufbau der Datei: 4 Byte Länge, dann JSON {name: [Anfang, Länge, Sekunden]}, dann die MP3s. Fehlt sie, spricht das Gerät selbst.
+  var VOICES = [["lewis", "Lewis", "Englisch, tief"], ["george", "George", "Englisch, heller"], ["bruno", "Bruno", "Deutsch, tief"], ["karl", "Karl", "Deutsch, brummig"], ["", "Thorsten", "Deutsch, die bisherige Stimme"]];
+  var WHO_KEY = "dart-turnier-stimme", FUN_KEY = "dart-turnier-sprueche", who = "lewis", fun = true, voicePanel = false, lastJoke = "";
+  try { var w0 = localStorage.getItem(WHO_KEY); if (VOICES.some(function (v) { return v[0] === w0; })) who = w0; fun = localStorage.getItem(FUN_KEY) !== "0"; } catch (e) {}
+  var AC = window.AudioContext || window.webkitAudioContext, actx = null, clips = null, loading = null, playing = [], turnNo = 0, late = null, retryAt = 0;
   var canTalk = canSpeak || !!AC;
-  function noClips() { loading = false; retryAt = Date.now() + 60000; if (late) speak(late.text, late.pts); late = null; }
+  function noClips() { loading = null; retryAt = Date.now() + 60000; if (late) speak(late.text, late.pts); late = null; }
   function wakeAudio() {
-    if (!voice || !AC) return;
+    if (!voice || !AC || role === "cam") return;
     try {
       if (navigator.audioSession) navigator.audioSession.type = "playback"; // iPhone: auch bei Stummschalter hörbar
       actx = actx || new AC(); if (actx.state !== "running" && actx.resume) actx.resume();
     } catch (e) {}
     if (clips || loading || !window.Uint8Array || Date.now() < retryAt) return;
-    loading = true;
     try {
-      var x = new XMLHttpRequest(); x.open("GET", "stimme.bin"); x.responseType = "arraybuffer";
+      var x = loading = new XMLHttpRequest(); x.open("GET", "stimme" + (who ? "-" + who : "") + ".bin"); x.responseType = "arraybuffer";
       x.onload = function () {
-        loading = false;
+        if (x !== loading) return; loading = null; // inzwischen anderen Ansager gewählt
         try {
           var b = x.response, n = new DataView(b).getUint32(0), t = String.fromCharCode.apply(null, new Uint8Array(b, 4, 20)); if (t.charAt(0) !== "{") return noClips();
           var u = new Uint8Array(b, 4, n), j = ""; for (var i = 0; i < n; i++) j += String.fromCharCode(u[i]);
           clips = { data: b, at: 4 + n, idx: JSON.parse(j) };
-          if (late && Date.now() - late.t < 4000) playClips(late.k); late = null;
+          if (late && Date.now() - late.t < late.max) playClips(late.k); late = null;
         } catch (e) { noClips(); }
       };
-      x.onerror = noClips; x.send();
+      x.onerror = function () { if (x === loading) noClips(); }; x.send();
     } catch (e) { noClips(); }
   }
+  function pickVoice(id) {
+    who = id; voice = true; clips = loading = late = null; retryAt = 0;
+    try { localStorage.setItem(WHO_KEY, id); localStorage.setItem(VOICE_KEY, "1"); } catch (e) {}
+    wakeAudio(); say("Sechsundzwanzig. Einhundertachtzig!", 0, ["26", "180"]); if (late) late.max = 15000;
+  }
+  // Ein Spruch dazu, aber nicht jedes Mal und nie zweimal derselbe hintereinander
+  function joke(pool, chance) {
+    if (!fun || !clips || Math.random() >= chance) return [];
+    var l = Object.keys(clips.idx).filter(function (k) { return pool.test(k) && (k !== lastJoke || pool === K26); });
+    return l.length ? [lastJoke = l[Math.floor(Math.random() * l.length)]] : [];
+  }
+  var K26 = /^k26$/;
   function playClips(keys) {
     if (!clips || !actx || !keys || !keys.every(function (k) { return clips.idx[k]; })) return false;
     var my = ++turnNo, buf = [], left = keys.length;
@@ -783,7 +801,7 @@
       var c = clips.idx[k]; actx.decodeAudioData(clips.data.slice(clips.at + c[0], clips.at + c[0] + c[1]), function (d) {
         buf[i] = d; if (--left || my !== turnNo) return;
         var t = actx.currentTime + .03;
-        buf.forEach(function (d, i) { var q = actx.createBufferSource(); q.buffer = d; q.connect(actx.destination); q.start(t); t += clips.idx[keys[i]][2]; /* gesprochene Länge ohne Nachhall */ playing.push(q); });
+        buf.forEach(function (d, i) { var q = actx.createBufferSource(); q.buffer = d; q.connect(actx.destination); q.start(t); t += clips.idx[keys[i]][2] + (/^[jkb]\d/.test(keys[i + 1]) ? .25 : 0); /* gesprochene Länge ohne Nachhall */ playing.push(q); });
       }, function () {});
     });
     return true;
@@ -794,17 +812,18 @@
   }
   function say(text, pts, keys) {
     if (!voice || playClips(keys)) return;
-    if (loading && keys) { late = { k: keys, t: Date.now(), text: text, pts: pts }; return; }
+    if (loading && keys) { late = { k: keys, t: Date.now(), text: text, pts: pts, max: 4000 }; return; }
     speak(text, pts);
   }
   // Ersatz ohne Internet: die Stimme des Geräts
   function speak(text, pts) {
     if (!canSpeak) return;
-    var c = CALLER.filter(function (x) { return (pts || 0) >= x[0]; })[0];
+    var c = CALLER.filter(function (x) { return (pts || 0) >= x[0]; })[0], en = who === "george" || who === "lewis";
+    if (en) text = String(text).replace(/^Überworfen$/, "Bust").replace(/^Bereit$/, "Ready").replace(/^Ansage an$/, "Caller on").replace(/Spiel gewonnen, .*/, "Game shot, and the match").replace(/Leg für .*/, "Game shot, and the leg").replace(/^Sechs.*!$/, "26. 180!");
     try {
       window.speechSynthesis.cancel();
-      var u = new SpeechSynthesisUtterance(text + (c[0] >= 100 ? "!" : "")); u.lang = "de-DE";
-      var man = manVoice(); if (man) u.voice = man;
+      var u = new SpeechSynthesisUtterance(text + (c[0] >= 100 ? "!" : "")); u.lang = en ? "en-GB" : "de-DE";
+      var man = !en && manVoice(); if (man) u.voice = man;
       u.pitch = c[1]; u.rate = c[2]; u.volume = c[3];
       window.speechSynthesis.speak(u);
     } catch (e) {}
@@ -837,7 +856,7 @@
   // Leg- und Spielgewinn wird immer gefeiert, Überworfen immer nüchtern gesagt
   function sayVisit(L, bust) {
     var sum = visitSum(L), won = !bust && L.rest[L.turn] === sum;
-    say(visitText(L, bust), bust ? 0 : won ? Math.max(sum, 140) : sum, bust ? ["bust"] : won ? [sum, L.legs[L.turn] + 1 >= L.firstTo ? "win" : "leg"] : [sum]);
+    say(visitText(L, bust), bust ? 0 : won ? Math.max(sum, 140) : sum, bust ? ["bust"].concat(joke(/^b\d/, .5)) : won ? [sum, L.legs[L.turn] + 1 >= L.firstTo ? "win" : "leg"] : [sum].concat(sum === 26 ? joke(K26, .7) : sum < 26 && L.darts.length === 3 ? joke(/^j\d/, sum < 10 ? .8 : .5) : []));
   }
   function endVisit(bust, quiet) {
     var L = cur(), t = L.turn, sum = visitSum(L), who = L.names[t];
@@ -883,7 +902,7 @@
       } else L.turn = 1 - t;
     }
     L.darts = []; L.mod = 1;
-    keepStats(L);
+    keepStats(L); bump();
     save(); render();
   }
   // Wurfstatistik pro Turnierspiel, damit sie über alle Spiele zusammengezählt werden kann
@@ -896,20 +915,21 @@
   function back() {
     var L = cur(); if (!L) return;
     if (L.darts.length) {
-      L.darts.pop();
+      L.darts.pop(); byHand = true;
       if (!L.darts.length) L.hist.pop();
       note = null; save(); return render();
     }
     if (!L.hist.length) return;
     var h = L.hist, prev = h.pop(); prev.hist = h; prev.open = true; prev.darts = prev.darts || [];
-    setCur(prev); writeResult(prev); keepStats(prev); note = { t: "Letzte Aufnahme zurückgenommen.", ok: true };
+    setCur(prev); writeResult(prev); keepStats(prev); note = { t: "Letzte Aufnahme zurückgenommen.", ok: true }; bump();
     save(); render();
   }
 
+  var NET_KEY = "dart-turnier-verbindung", net = null, hub = null, far = null, board = null, boardQR = false, boardPick = -1, boardM = 1, boardN = 0, chips = "", beat = null, awake = null, byHand = false, bySeen = 0;
   // ---------- Kamera-Erkennung ----------
   // Die Kamera schreibt in dieselbe Aufnahme (L.darts) wie die Tasten. Abgeschlossen wird erst,
   // wenn die Darts gezogen sind, damit man falsch Erkanntes vorher korrigieren kann.
-  var lastSum = 0, cam = DartCamera({
+  var lastSum = 0, cam = DartCamera(role === "cam" ? farApi() : {
     esc: esc, label: dLabel, say: say, canSpeak: canTalk,
     voiceOn: function () { return voice; }, voice: toggleVoice,
     state: function () {
@@ -925,11 +945,148 @@
     back: back, closed: render,
     share: saveFile
   });
-  function toggleVoice() {
-    voice = !voice; try { localStorage.setItem(VOICE_KEY, voice ? "1" : "0"); } catch (err) {}
-    if (voice) { wakeAudio(); say("Ansage an", 0, ["on"]); } else if (canSpeak) window.speechSynthesis.cancel();
+  // ---------- Mehrere Geräte ----------
+  // Senden, sobald sich etwas ändert, und sonst alle 2 Sekunden: so darf eine Nachricht verloren gehen
+  function beacon(make, key) {
+    var last = "", at = 0;
+    return setInterval(function () { if (!net) return; var k = key(), t = Date.now(); if (k !== last || t - at > 2000) { last = k; at = t; net.send(make()); } }, 150);
+  }
+  function keepAwake() { try { if (navigator.wakeLock) navigator.wakeLock.request("screen").then(function (w) { awake = w; })["catch"](function () {}); } catch (e) {} }
+  function brief(L) { var v = verdict(L); return { names: L.names, legs: L.legs, rest: L.rest, turn: L.turn, done: L.done, darts: L.darts.map(function (d) { return { m: d.m, n: d.n }; }), sum: visitSum(L), end: !L.done && v.end, bust: v.bust, won: v.won, note: note && note.t }; }
+
+  // Anzeige: hält den Spielstand, zeigt alles groß und wertet die Meldungen der Kameras aus
+  function openBoard() {
+    if (board) return;
+    var k = null; try { k = localStorage.getItem(NET_KEY); } catch (e) {}
+    if (!/^[\w-]{22}$/.test(k || "")) { k = DartNet.newKey(); try { localStorage.setItem(NET_KEY, k); } catch (e) {} }
+    board = k; boardQR = false; boardPick = -1; byHand = cur().darts.length > 0; bySeen = 0; // schon Getipptes behalten
+    hub = DartHub({
+      state: function () { var L = cur(); return L && L.open ? brief(L) : null; },
+      show: showDarts, announce: function () { var L = cur(); sayVisit(L, verdict(L).bust); },
+      commit: function (said) { endVisit(verdict(cur()).bust, said); },
+      ready: function () { say("Bereit", 0, ["ready"]); note = { t: "Bereit. Wirf!", ok: true }; render(); }, changed: boardCams
+    });
+    net = DartNet(k, "h", function (m) { if (m.t === "c") hub.receive(m); }, boardCams);
+    function msg() { var L = cur(); return { t: "h", v: hub.visit(), s: L && L.open ? brief(L) : null }; }
+    beat = beacon(msg, function () { return JSON.stringify(msg()); }); keepAwake(); render();
+  }
+  function closeBoard() {
+    if (!board) return;
+    clearInterval(beat); hub.stop(); net.close(); hub = net = null; board = null; chips = ""; if (awake) try { awake.release(); } catch (e) {} awake = null;
+  }
+  function bump() { byHand = false; bySeen = 0; boardPick = -1; if (hub) hub.next(); }
+  // Gemeldete Darts übernehmen. Nach einer Korrektur von Hand kommen nur noch neue dazu.
+  function showDarts(list) {
+    var L = cur(); if (!L || L.done) return;
+    var had = L.darts.length, from = byHand ? bySeen : 0;
+    if (!had && list.length > from) snapshot(L);
+    if (!byHand) L.darts = [];
+    for (var i = from; i < list.length && !verdict(L).end; i++) L.darts.push(list[i]);
+    if (had && !L.darts.length) L.hist.pop();
+    bySeen = Math.max(bySeen, list.length); if (L.darts.length) note = null; save(); render();
+  }
+  function camUrl() { return location.href.split("#")[0] + "#kamera=" + board; }
+  function camChips() {
+    var l = hub.cams();
+    return (net.up() ? "" : '<span class="chip bad">Verbinde …</span>') + l.map(function (c, i) {
+      return '<span class="chip' + (c.run && !c.warn ? c.ready ? " ok" : "" : " bad") + '">📷 ' + (i + 1) + " " + (c.run ? c.warn ? esc(c.msg) : c.ready ? "bereit" : "läuft" : "wird ausgerichtet") + "</span>";
+    }).join("");
+  }
+  // Nur die Kamera-Anzeige tauschen: ein ganzer Neuaufbau würde einen Fingertipp mitten drin verschlucken
+  function boardCams() {
+    if (!hub || !net) return;
+    var n = hub.cams().length, h = camChips(); if (n !== boardN) { if (n > boardN) boardQR = false; boardN = n; chips = h; return render(); }
+    if (h !== chips) { chips = h; var el = document.getElementById("bd-cams"); if (el) el.innerHTML = h; }
+  }
+  function renderBoard(L, title, T) {
+    var n = hub.cams().length, sum = visitSum(L), dbl = lDouble(L), h, i;
+    h = '<div class="ov bd" role="dialog" aria-modal="true" aria-label="Anzeige"><div class="bd-in"><div class="bd-head"><div class="eyebrow">' + title + " · " + esc(L.mode) + " · First to " + L.firstTo + '</div><div class="bd-cams" id="bd-cams">' + (chips = camChips()) + "</div>" +
+      '<button class="x snd" id="c-voice" aria-label="Ansager">' + (voice ? "🔊" : "🔇") + '</button><button class="x" id="bd-qr" aria-pressed="' + boardQR + '" aria-label="Kamera verbinden">📷</button><button class="x" id="bd-close" aria-label="Anzeige schließen">✕</button></div>';
+    if (!n || boardQR) {
+      var q = qrcode(0, "M"), u = camUrl(); q.addData(u); q.make();
+      h += '<div class="bd-join"><div class="qrbox">' + q.createSvgTag({ cellSize: 4, margin: 8, scalable: true }) + '</div><div class="bd-how"><h2>Kamera verbinden</h2><ol><li>Scanne den Code mit einem oder zwei Handys.</li><li>Tippe dort auf „Kamera starten“.</li><li>Stell ein Handy links und eins rechts von der Scheibe auf, jeweils schräg (etwa 30–45°).</li></ol><p>Dieses Gerät zeigt alles an und sagt die Punkte an.</p>' +
+        '<button class="btn" id="bd-copy">Link kopieren</button> ' + (n ? '<button class="btn primary" id="bd-go">Fertig</button>' : "") + "</div></div>";
+      return h + "</div></div>" + renderVoice();
+    }
+    h += '<div class="bd-main"><div class="bd-duel">' + [0, 1].map(function (i) {
+      var st = L.stats[i], on = !L.done && L.turn === i, rest = L.rest[i] - (on && !verdict(L).bust ? sum : 0), co = L.done ? null : checkout(rest, on ? 3 - L.darts.length : 3, dbl), dots = "";
+      for (var k = 0; k < L.firstTo; k++) dots += '<i class="' + (k < L.legs[i] ? "f" : "") + '"></i>';
+      return '<div class="bd-pl' + (on ? " on" : "") + '"><div class="bd-who">' + (L.kind === "match" ? av(i ? L.b : L.a) : "") + "<span>" + esc(L.names[i]) + '</span><span class="dots" aria-label="' + L.legs[i] + legWord(L.legs[i]) + '">' + dots + '</span></div><div class="bd-rest">' + rest + '</div><div class="bd-co">' + (co ? co.map(function (d) { return d.m === 1 && d.n !== 25 ? "S" + d.n : dLabel(d); }).join(" ") : "&nbsp;") + '</div><div class="bd-sm">Ø ' + (st.visits ? (st.pts / st.visits).toFixed(1) : "–") + (L.last[i] ? " · " + esc(L.last[i]) : "") + "</div></div>";
+    }).join("") + '</div><div class="bd-map">' + BOARD_SVG.replace("</svg>", L.darts.map(function (d, i) {
+      if (d.x == null) return ""; var x = (d.x / 1.7).toFixed(1), y = (d.y / 1.7).toFixed(1);
+      return '<circle cx="' + x + '" cy="' + y + '" r="6" fill="' + (d.u ? "#ffc83c" : "#5aff96") + '" stroke="#000" stroke-width="1.5"/><text x="' + x + '" y="' + y + '" font-size="9" font-weight="700" text-anchor="middle" dominant-baseline="central" font-family="sans-serif">' + (i + 1) + "</text>";
+    }).join("") + "</svg>") + "</div></div>";
+    if (L.done) {
+      var wi = L.legs[0] > L.legs[1] ? 0 : 1, nx = L.kind === "single" ? null : T.all.filter(function (x) { return x.playable; })[0];
+      h += '<div class="wonbox"><span class="eyebrow">Sieger</span><strong>' + esc(L.names[wi]) + "</strong><span>" + L.legs[wi] + ":" + L.legs[1 - wi] + " gegen " + esc(L.names[1 - wi]) + '</span></div><div class="bd-foot"><button class="btn" id="c-back">Rückgängig</button>' +
+        (L.kind === "single" ? '<button class="btn primary" id="s-rematch">▶ Revanche</button>' : nx ? '<button class="btn primary" data-next="' + nx.id + '">▶ Nächstes Spiel: ' + esc(nameOf(nx.a)) + " – " + esc(nameOf(nx.b)) + "</button>" : "") + '<button class="btn" id="c-done">' + (L.kind === "single" ? "Neues Spiel" : "Zum Turnierplan") + "</button></div>";
+    } else if (boardPick >= 0) {
+      h += '<div class="bd-pad"><div class="mods">' + [[1, "Single"], [2, "Double"], [3, "Triple"]].map(function (x) { return '<button data-bm="' + x[0] + '" aria-pressed="' + (boardM === x[0]) + '">' + x[1] + "</button>"; }).join("") + '</div><div class="pad">' +
+        range(20, 1).map(function (n) { return '<button data-bn="' + n + '">' + (boardM === 3 ? "T" : boardM === 2 ? "D" : "") + n + "</button>"; }).join("") + '<button data-bn="25"' + (boardM === 3 ? " disabled" : "") + ">" + (boardM === 2 ? "Bull" : "25") + '</button><button data-bn="0">0</button><button id="bd-del"' + (L.darts[boardPick] ? "" : " disabled") + '>Löschen</button><button id="bd-no">Abbruch</button></div></div>';
+    } else {
+      var v = verdict(L);
+      h += '<div class="bd-visit">' + [0, 1, 2].map(function (i) { var d = L.darts[i]; return '<button class="bd-slot' + (d ? " f" + (d.u ? " u" : "") : "") + '" data-bs="' + i + '" aria-label="Dart ' + (i + 1) + ' ändern">' + (d ? dLabel(d) + (d.u ? "<small>unsicher</small>" : "") : "Dart " + (i + 1)) + "</button>"; }).join("") + '<span class="bd-sum">' + (v.bust ? "Bust" : sum) + "</span></div>" +
+        '<div class="msg' + (note && note.ok ? " ok" : "") + '" aria-live="polite">' + (v.end ? "Darts ziehen. Falsch erkannt? Feld antippen." : note ? esc(note.t) : "") + '</div><div class="bd-foot"><button class="btn" id="c-back"' + (L.darts.length || L.hist.length ? "" : " disabled") + '>Zurück</button><button class="btn primary" id="bd-ok">Fertig</button></div>';
+    }
+    return h + "</div></div>" + renderVoice();
+  }
+  function boardSet(d) {
+    var L = cur(), i = Math.min(boardPick, L.darts.length); boardPick = -1; byHand = true;
+    if (d) { if (!L.darts.length) snapshot(L); L.darts[i] = d; } else if (i < L.darts.length) { L.darts.splice(i, 1); if (!L.darts.length) L.hist.pop(); }
+    hub.again(); note = null; save(); render();
   }
 
+  // Kamera-Handy: zählt für sich und meldet seine Darts. „v“ ist die Nummer der Aufnahme.
+  function farApi() {
+    var R = far = { v: 0, mine: [], old: null, s: null, last: null, at: 0 };
+    function same() { return R.last && R.last.v === R.v ? R.last.s : null; }
+    function nothing() {}
+    function pack(e, t) { return e && { v: e.v, d: e.d.map(function (d) { return { m: d.m, n: d.n, x: d.x, y: d.y, v: d.v, lead: d.lead, ux: d.ux, uy: d.uy, alt: d.alt, sure: d.sure, age: t - d.at }; }) }; }
+    R.start = function () {
+      cam.open(); if (net) return;
+      function msg(bye) { var s = cam.status(), t = Date.now(); return { t: "c", cur: pack({ v: R.v, d: R.mine }, t), old: pack(R.old, t), run: s.run, ready: s.ready, msg: s.msg, warn: s.warn, bye: bye }; }
+      net = DartNet(camKey, "c" + Math.random().toString(36).slice(2, 10), function (m) {
+        if (m.t !== "h") return;
+        R.at = Date.now(); R.s = m.s;
+        if (m.v > R.v) { cam.sync(true); R.v = m.v; R.mine = []; }
+        if (m.v === R.v) R.last = m;
+        cam.sync(false);
+      }, function () { cam.sync(false); });
+      beat = beacon(msg, function () { var s = cam.status(); return JSON.stringify([R.v, R.mine.length, s]); });
+      R.stop = function () { net.send(msg(true)); clearInterval(beat); var n = net; net = null; setTimeout(function () { n.close(); }, 600); };
+    };
+    return {
+      remote: true, esc: esc, label: dLabel, say: nothing, canSpeak: false, voiceOn: nothing, voice: nothing, set: nothing, remove: nothing, announce: nothing, saySum: nothing, back: nothing, share: saveFile,
+      closed: function () { if (R.stop) R.stop(); render(); },
+      alert: function () { return !net || !net.up() ? "Keine Verbindung. Ist das Handy im Internet?" : Date.now() - R.at > 7000 ? "Warte auf die Anzeige. Ist sie dort noch offen?" : ""; },
+      truth: function () { var s = same(); return s && s.darts.length ? { darts: s.darts, fixed: s.darts.map(dLabel).join() !== R.mine.map(dLabel).join() } : null; },
+      state: function () {
+        var s = R.s, now = same(); if (!s) return { names: ["Anzeige", "wird gesucht"], legs: ["", ""], rest: [0, 0], turn: 0, done: true, darts: R.mine, sum: 0, note: "Warte auf die Anzeige …" };
+        return { names: s.names, legs: s.legs, rest: s.rest, turn: s.turn, done: s.done, darts: R.mine, sum: now ? now.sum : 0, end: !s.done && (R.mine.length > 2 || !!(now && now.end)), bust: !!(now && now.bust), won: !!(now && now.won), note: s.note };
+      },
+      add: function (d, f) { if (R.mine.length > 2) return; f.at = Date.now(); R.mine.push(f); },
+      commit: function () { R.old = { v: R.v, d: R.mine }; R.v++; R.mine = []; }
+    };
+  }
+  function renderCam() {
+    if (!DartNet.supported()) return '<section class="panel"><h1>Kamera</h1><p>Dieser Browser ist zu alt für die Verbindung. Öffne den Link in Safari ab iOS 11 oder in Chrome.</p></section>';
+    return '<section class="panel camstart">' + mini() + '<h1>Dieses Handy ist die Kamera</h1><p>Stell es schräg neben die Scheibe (etwa 30–45°), die ganze Scheibe im Bild, ohne Darts. Die Punkte siehst du auf dem anderen Gerät.</p><button class="btn primary big" id="far-start">Kamera starten</button></section>';
+  }
+  function toggleVoice() {
+    voice = !voice; try { localStorage.setItem(VOICE_KEY, voice ? "1" : "0"); } catch (err) {}
+    if (voice) { wakeAudio(); say("Ansage an", 0, ["on"]); } else hush();
+  }
+  function hush() { turnNo++; playing.forEach(function (p) { try { p.stop(); } catch (e) {} }); if (canSpeak) window.speechSynthesis.cancel(); }
+  function renderVoice() {
+    if (!voicePanel) return "";
+    return '<div class="vp" role="dialog" aria-modal="true" aria-label="Ansager"><div class="vp-in"><div class="sheet-head"><h2>Ansager</h2><button class="x" id="v-close" aria-label="Schließen">✕</button></div>' +
+      '<button class="vp-b" id="v-off" aria-pressed="' + !voice + '"><b>Aus</b><span>keine Ansage</span></button>' +
+      VOICES.map(function (v) { return '<button class="vp-b" data-voice="' + v[0] + '" aria-pressed="' + (voice && who === v[0]) + '"><b>' + v[1] + "</b><span>" + v[2] + "</span></button>"; }).join("") +
+      '<button class="vp-b" id="v-fun" aria-pressed="' + fun + '"><b>Lustige Sprüche ' + (fun ? "an" : "aus") + "</b><span>bei schlechten Würfen</span></button>" +
+      '<p class="hint">Antippen spielt eine Probe.</p></div></div>';
+  }
+
+  var canLink = role === "org" && /^https?:$/.test(location.protocol) && DartNet.supported();
   function renderCounter(T) {
     var L = cur();
     if (!L || !L.open) return "";
@@ -940,11 +1097,13 @@
       if (!m || m.a !== L.a || m.b !== L.b || !L.names) { S.live = null; return ""; }
       title = (m.no ? "Spiel " + m.no + " · " : "") + m.title;
     }
+    if (board) return renderBoard(L, title, T);
     var sum = visitSum(L), dbl = lDouble(L);
     var h = '<div class="ov" role="dialog" aria-modal="true" aria-label="Punktezähler"><div class="sheet">';
     h += '<div class="sheet-head"><div class="eyebrow">' + title + " · " + esc(L.mode) + " · First to " + L.firstTo + "</div>" +
-      (canTalk ? '<button class="x snd" id="c-voice" aria-pressed="' + voice + '" aria-label="Punkte ansagen">' + (voice ? "🔊" : "🔇") + "</button>" : "") +
+      (canTalk ? '<button class="x snd" id="c-voice" aria-pressed="' + voice + '" aria-label="Ansager wählen">' + (voice ? "🔊" : "🔇") + "</button>" : "") +
       (L.done ? "" : '<button class="x" id="c-cam" aria-label="Mit Kamera zählen">📷</button>') +
+      (canLink ? '<button class="x" id="c-board" aria-label="Anzeige mit anderen Handys als Kamera">📺</button>' : "") +
       '<button class="x" id="c-close" aria-label="Zähler schließen">✕</button></div>';
     if (freshMatch(L)) {
       h += '<div class="cmode"><span>Ausgebullt – wer beginnt?</span>' + seg("data-first", [[0, esc(L.names[0])], [1, esc(L.names[1])]], L.turn) + "</div>";
@@ -989,7 +1148,7 @@
         '<button id="c-back" aria-label="Letzten Dart löschen"' + (L.darts.length || L.hist.length ? "" : " disabled") + ">⌫</button>" +
         '<button id="c-ok" class="ok">Fertig</button></div>';
     }
-    return h + "</div></div>";
+    return h + "</div></div>" + renderVoice();
   }
 
   // ---------- Dartscheibe ----------
@@ -1084,12 +1243,13 @@
   function render() {
     var html;
     if (role === "pending") html = '<div class="loading">' + mini() + "<span>Lädt …</span></div>";
+    else if (role === "cam") html = renderCam();
     else if (role !== "org") html = S.phase === "run" ? renderRun() : renderSetup();
     else if (S.screen === "single") html = renderSingle();
     else if (S.screen === "tournament") html = S.phase === "run" ? renderRun() : renderSetup();
     else html = renderStart();
     app.innerHTML = updateBar() + html;
-    var L = cur();
+    var L = cur(); if (board && !(L && L.open)) closeBoard();
     var ov = showQR || (role === "org" && L && L.open && (S.screen === "single" || (S.screen === "tournament" && S.phase === "run")));
     document.documentElement.style.overflow = ov ? "hidden" : "";
     if (cam.isOpen()) cam.draw();
@@ -1140,9 +1300,24 @@
     if (t.dataset.go) return openCounter(t.dataset.go);
     if (t.dataset.dart) return addDart(+t.dataset.dart);
     if (t.dataset.mod && cur()) { var L = cur(); L.mod = L.mod === +t.dataset.mod ? 1 : +t.dataset.mod; save(); return render(); }
-    if (t.id === "c-voice") {
-      toggleVoice();
-      return render();
+    if (t.id === "c-voice") { voicePanel = true; return render(); }
+    if (t.id === "v-close") { voicePanel = false; return render(); }
+    if (t.id === "v-off") { if (voice) toggleVoice(); return render(); }
+    if (t.id === "v-fun") { fun = !fun; try { localStorage.setItem(FUN_KEY, fun ? "1" : "0"); } catch (err) {} return render(); }
+    if (t.dataset.voice != null) { pickVoice(t.dataset.voice); return render(); }
+    if (t.id === "far-start") return far.start();
+    if (t.id === "c-board") { if (canTalk && !voice) toggleVoice(); return openBoard(); }
+    if (board) {
+      if (t.id === "bd-close") { closeBoard(); return render(); }
+      if (t.id === "bd-qr") { boardQR = !boardQR; return render(); }
+      if (t.id === "bd-go") { boardQR = false; return render(); }
+      if (t.id === "bd-copy") { try { navigator.clipboard.writeText(camUrl()).then(function () { t.textContent = "Kopiert ✓"; }, function () { window.prompt("Link für die Kamera", camUrl()); }); } catch (err) { window.prompt("Link für die Kamera", camUrl()); } return; }
+      if (t.id === "bd-ok") return hub.finish();
+      if (t.dataset.bs) { boardPick = +t.dataset.bs; var bd = cur().darts[boardPick]; boardM = bd ? bd.m : 1; return render(); }
+      if (t.dataset.bm) { boardM = +t.dataset.bm; return render(); }
+      if (t.id === "bd-no") { boardPick = -1; return render(); }
+      if (t.id === "bd-del") return boardSet(null);
+      if (t.dataset.bn) { var bn = +t.dataset.bn; return boardSet({ m: bn === 0 ? 1 : bn === 25 ? Math.min(boardM, 2) : boardM, n: bn }); }
     }
     if (t.dataset.first && cur() && freshMatch(cur())) {
       var FL = cur(); FL.turn = FL.starter = FL.firstStarter = +t.dataset.first; note = null;
@@ -1230,6 +1405,7 @@
       if (e.key === "Backspace") { e.preventDefault(); return back(); }
       if (e.key === "Enter") { e.preventDefault(); return endVisit(false); }
     }
+    if (e.key === "Escape" && voicePanel) { voicePanel = false; return render(); }
     if (e.key === "Escape" && showQR) { showQR = false; return render(); }
     if (e.key === "Escape" && L && L.open) { L.open = false; save(); return render(); }
     if (e.key === "Enter" && e.target.dataset && e.target.dataset.i != null) {
@@ -1239,6 +1415,7 @@
   });
 
   // Ton darf erst nach einer Berührung starten
+  document.addEventListener("visibilitychange", function () { if (board && !document.hidden) keepAwake(); });
   document.addEventListener("click", wakeAudio, true); document.addEventListener("touchend", wakeAudio, true);
 
   render();

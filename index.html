@@ -331,6 +331,7 @@ select, .txt { border: 1px solid var(--line); background: var(--bg); border-radi
 .cam-link { display: block; margin: 8px auto 0; padding: 6px 10px; border: 0; background: none; color: #b3beb4; font-size: .85rem; text-decoration: underline; }
 .cam-darts { display: flex; align-items: center; margin-bottom: 8px; }
 .cam-slot { flex: 1; min-width: 0; min-height: 54px; margin-right: 6px; border: 1px dashed #4a564c; border-radius: 10px; background: transparent; color: #97a399; font-family: var(--font-display); font-size: 1.1rem; }
+span.cam-slot { display: flex; align-items: center; justify-content: center; }
 .cam-slot.f { border-style: solid; background: #1b221d; color: #fff; font-size: 1.6rem; line-height: 1; }
 .cam-slot.u { border-color: #ffc83c; }
 .cam-slot small { display: block; font-family: var(--font-body); font-size: .7rem; color: #ffc83c; }
@@ -361,6 +362,58 @@ select, .txt { border: 1px solid var(--line); background: var(--bg); border-radi
   .pad { grid-auto-rows: minmax(34px, 1fr); grid-gap: 5px; gap: 5px; }
   .pad button { font-size: 1.2rem; }
 }
+
+/* Ansager wählen */
+.vp { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 20; background: rgba(0,0,0,.6); display: flex; align-items: center; justify-content: center; padding: 16px; overflow-y: auto; }
+.vp-in { width: 100%; max-width: 380px; margin: auto; background: var(--bg); border-radius: 16px; padding: 16px; }
+.vp-b { display: block; width: 100%; margin-top: 8px; text-align: left; padding: 10px 14px; border: 2px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); font: inherit; }
+.vp-b b { display: block; } .vp-b span { color: var(--muted); font-size: .85rem; }
+.vp-b[aria-pressed="true"] { border-color: var(--red); }
+.vp .hint { margin: 10px 0 0; }
+
+/* Große Anzeige für ein eigenes Gerät (Tablet, Laptop, Fernseher), gefilmt wird mit anderen Handys */
+.bd-in { display: flex; flex-direction: column; width: 100%; max-width: 1500px; margin: 0 auto; min-height: 0; }
+.bd-in > * { flex: none; margin-bottom: 1.4vh; }
+.bd-in > *:last-child { margin-bottom: 0; }
+.bd-head { display: flex; align-items: center; }
+.bd-head .eyebrow { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bd-head > * + * { margin-left: 8px; }
+.bd-cams { display: flex; min-width: 0; overflow: hidden; margin-right: 6px; }
+.chip { font-size: .85rem; padding: 4px 10px; border-radius: 99px; border: 1px solid var(--line); margin-left: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.chip.ok { border-color: var(--green); color: var(--green); } .chip.bad { border-color: var(--red); color: var(--red); }
+.bd-in > .bd-main { flex: 1 1 auto; display: flex; min-height: 0; }
+.bd-duel { flex: 1; min-width: 0; display: flex; }
+.bd-pl { flex: 1; min-width: 0; margin-right: 1.4vw; padding: 1.5vh 1.6vw; border: 3px solid var(--line); border-radius: 18px; background: var(--surface); display: flex; flex-direction: column; justify-content: center; }
+.bd-pl.on { border-color: var(--red); }
+.bd-who { display: flex; align-items: center; font-weight: 700; font-size: 3.6vh; }
+.bd-who > span:first-of-type { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bd-who .av { margin-right: 8px; }
+.bd-rest { font-family: var(--font-display); font-size: 27vh; font-size: min(27vh, 15vw); line-height: 1; font-variant-numeric: tabular-nums; }
+.bd-co { font-family: var(--font-display); font-size: 5.5vh; line-height: 1.1; color: var(--green); }
+.bd-sm { color: var(--muted); font-size: 2.4vh; font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bd-map { flex: none; width: 48vh; width: min(48vh, 30vw); display: flex; align-items: center; } .bd-map svg { width: 100%; height: auto; display: block; }
+.bd-visit { display: flex; align-items: stretch; }
+.bd-slot { flex: 1; min-width: 0; min-height: 11vh; margin-right: 1.2vw; border: 2px dashed var(--line); border-radius: 14px; background: transparent; color: var(--muted); font-family: var(--font-display); font-size: 3.4vh; }
+.bd-slot.f { border-style: solid; background: var(--surface); color: var(--ink); font-size: 6.5vh; line-height: 1; }
+.bd-slot.u { border-color: #d99a00; } .bd-slot small { display: block; font-family: var(--font-body); font-size: .8rem; color: #b37d00; }
+.bd-sum { flex: none; min-width: 2.2em; text-align: right; align-self: center; font-family: var(--font-display); font-size: 9vh; line-height: 1; font-variant-numeric: tabular-nums; }
+.bd-foot { display: flex; } .bd-foot .btn { flex: 1; } .bd-foot .btn + .btn { margin-left: 10px; }
+.bd-pad .mods { margin-bottom: 8px; } .bd-pad .pad { grid-template-columns: repeat(8, 1fr); } .bd-pad .pad button { font-size: 1.2rem; min-height: 40px; }
+.bd-pad #bd-del, .bd-pad #bd-no { font-size: .85rem; padding: 0; }
+.bd-in > .bd-join { flex: 1 1 auto; display: flex; align-items: center; justify-content: center; }
+.bd-join .qrbox { flex: none; width: 60vh; width: min(60vh, 42vw); max-width: none; margin: 0 4vw 0 0; } .bd-join .qrbox svg { width: 100%; height: auto; max-width: none; max-height: none; display: block; }
+.bd-how { max-width: 420px; } .bd-how ol { padding-left: 1.2em; } .bd-how li { margin: .5em 0; }
+@media (orientation: portrait) {
+  .bd-head { flex-wrap: wrap; } .bd-cams { order: 9; flex-basis: 100%; margin: 6px 0 0 -6px; }
+  .bd-in > .bd-main { display: block; flex: none; }
+  .bd-pl { padding: 10px 12px; } .bd-pl:last-child { margin-right: 0; }
+  .bd-who { font-size: 1.1rem; } .bd-rest { font-size: 20vw; } .bd-co { font-size: 1.4rem; } .bd-sm { font-size: .85rem; }
+  .bd-map { width: min(72vw, 36vh); margin: 1.4vh auto 0; }
+  .bd-slot { min-height: 64px; font-size: 1.2rem; } .bd-slot.f { font-size: 2rem; } .bd-sum { font-size: 2.8rem; }
+  .bd-pad .pad { grid-template-columns: repeat(6, 1fr); }
+  .bd-in > .bd-join { display: block; } .bd-join .qrbox { width: min(74vw, 40vh); margin: 0 auto 16px; } .bd-how { margin: 0 auto; }
+}
+.camstart { text-align: center; } .camstart .mini { width: 110px; height: 110px; margin: 0 auto; }
 
 /* Ältere Safari-Versionen (vor iOS 14.5) kennen gap in Flex-Layouts nicht; app.js setzt dann .no-flexgap */
 .no-flexgap .wrap > * + * { margin-top: 24px; }
@@ -951,7 +1004,8 @@ var DartVision = (function () {
     }).sort(function (a, b) { return b[0] - a[0]; });
     var win = top[0], second = null;
     for (i = 1; i < top.length && !second; i++) if (Math.abs(top[i][1] - win[1]) + Math.abs(top[i][2] - win[2]) > 8) second = top[i];
-    return { x: win[1], y: win[2], a: win[3], b: win[4], L: win[5], v: win[0], lead: second ? win[0] - second[0] : 99 };
+    return { x: win[1], y: win[2], a: win[3], b: win[4], L: win[5], v: win[0], lead: second ? win[0] - second[0] : 99,
+      alt: top.filter(function (t) { return t !== win && t[0] > MINV && t[0] > win[0] * .4; }).slice(0, 5).map(function (t) { return { x: t[1], y: t[2], a: t[3], b: t[4], L: t[5], v: t[0], lead: 0 }; }) };
   }
   // Das Modell liegt grob richtig. Jetzt die Achse im Bild genau anlegen und darauf so weit nach
   // vorn laufen, wie es sich lohnt: veränderte Pixel zählen dafür, unveränderte dagegen.
@@ -981,7 +1035,7 @@ var DartVision = (function () {
     if (best.end < 5 * px) return f;
     // Der weichgezeichnete Fleck ragt etwa einen Pixel über die Spitze hinaus
     var p = apply(G.inv, best.x + ox - Math.cos(base + best.da), best.y + oy - Math.sin(base + best.da));
-    f.x = p[0]; f.y = p[1]; return f;
+    f.x = p[0]; f.y = p[1]; f.dir = [-Math.cos(base + best.da), -Math.sin(base + best.da)]; return f;
   }
   // Erklärte Pixel eines Darts streichen, damit ein zweiter Dart im selben Bild gefunden werden kann
   function erase(D, G, f) {
@@ -993,27 +1047,2514 @@ var DartVision = (function () {
   // Ein zweiter Dart im selben Bild ist selten; Reste des ersten (Flight, Schatten) erreichen bis etwa 33
   var SECOND = 36;
   var MINV = 9; // so viel Übereinstimmung braucht es, damit etwas als Dart zählt
+  // Spitze und Richtung, in der der Dart im Bild liegt, beides in der Brettebene
+  function along(G, f) {
+    var t = lift(G.H, G.P, f.x, f.y, 0), u = lift(G.H, G.P, f.x + f.a * 85, f.y + f.b * 85, 85), dx = u[0] - t[0], dy = u[1] - t[1];
+    if (f.dir) { dx = f.dir[0]; dy = f.dir[1]; }
+    var l = Math.sqrt(dx * dx + dy * dy) || 1, p = apply(G.inv, t[0] + dx / l, t[1] + dy / l); dx = p[0] - f.x; dy = p[1] - f.y; l = Math.sqrt(dx * dx + dy * dy) || 1;
+    return { x: f.x, y: f.y, v: f.v, ux: dx / l, uy: dy / l };
+  }
   // ref/cur: Ausschnitt G.box vor und nach dem Wurf; max = höchstens so viele neue Darts
   function detect(ref, cur, G, max) {
     var D = difference(ref, cur, G.box.w, G.box.h), out = [];
     while (out.length < (max || 1)) {
       var f = findDart(D, G); if (!f || f.v < (out.length ? SECOND : MINV)) { if (!out.length) D.best = f; break; }
-      f = sharpen(D, G, f);
+      var alt = f.alt.map(function (q) { return sharpen(D, G, q); }).map(function (q) { return along(G, q); });
+      f = sharpen(D, G, f); var dir = along(G, f);
       var sc = score(f.x, f.y), p = apply(G.H, f.x, f.y);
-      out.push({ m: sc.m, n: sc.n, edge: sc.edge, x: f.x, y: f.y, px: p[0], py: p[1], a: f.a, b: f.b, L: f.L, v: f.v, lead: f.lead, sure: G.tilt > 15 && f.v > 16 && f.lead > 1.5 && sc.edge > 2 });
+      out.push({ m: sc.m, n: sc.n, edge: sc.edge, x: f.x, y: f.y, px: p[0], py: p[1], a: f.a, b: f.b, L: f.L, v: f.v, lead: f.lead, alt: alt, ux: dir.ux, uy: dir.uy, sure: G.tilt > 15 && f.v > 16 && f.lead > 1.5 && sc.edge > 2 });
       if (out.length < (max || 1)) erase(D, G, f);
     }
     return { darts: out, changed: D.strong / (G.px * G.px), best: D.best };
   }
 
+  // ---------- Zwei Kameras ----------
+  // Jede Kamera nennt ihre besten Vermutungen (Brett-mm). Von der Seite ist oft unklar, welches Ende die Spitze
+  // ist, aber nur an der echten Stelle treffen sich beide Blickwinkel.
+  // Quer zum Dart misst eine Kamera auf etwa 1 mm genau, längs (wo hört die Spitze auf?) viel gröber.
+  // Deshalb zählt vor allem, wo sich die beiden Dartlinien kreuzen.
+  function cost(o, x, y) {
+    var ex = x - o.x, ey = y - o.y, l = ex * o.ux + ey * o.uy, q = -ex * o.uy + ey * o.ux;
+    return Math.min(14, q * q / 2.6) + 2 * Math.log(1 + l * l / 9);
+  }
+  function fuse(a, b) {
+    var A = [a].concat(a.alt || []), B = [b].concat(b.alt || []), best = null;
+    A.forEach(function (p) { B.forEach(function (q) {
+      var c = [[p.x, p.y], [q.x, q.y], [(p.x + q.x) / 2, (p.y + q.y) / 2]], det = p.ux * q.uy - p.uy * q.ux, m = null;
+      if (Math.abs(det) > .3) { var t = ((q.x - p.x) * q.uy - (q.y - p.y) * q.ux) / det; if (Math.abs(t) < 80) c.push([p.x + p.ux * t, p.y + p.uy * t]); }
+      function test(x, y) { var k = cost(p, x, y) + cost(q, x, y); if (!m || k < m.k) { m = { k: k, x: x, y: y }; return true; } return false; }
+      c.forEach(function (z) { test(z[0], z[1]); });
+      for (var h = 2; h > .1;) { var X = m.x, Y = m.y; if (!(test(X + h, Y) | test(X - h, Y) | test(X, Y + h) | test(X, Y - h))) h /= 2; }
+      var s = p.v / a.v + q.v / b.v - .06 * m.k;
+      if (!best || s > best.s) best = { s: s, k: m.k, x: m.x, y: m.y };
+    }); });
+    if (best.k > 14) { var w = a.v * Math.min(3, 1 + a.lead) >= b.v * Math.min(3, 1 + b.lead) ? a : b; return result(w.x, w.y, false, best.k); }
+    return result(best.x, best.y, best.k < 5, best.k);
+  }
+  function result(x, y, agree, k) { var s = score(x, y); return { x: x, y: y, m: s.m, n: s.n, edge: s.edge, sure: agree && s.edge > 1.2, agree: agree, k: k }; }
+
   return { ORDER: ORDER, R: R, ANCHORS: ANCHORS, homography: homography, apply: apply, invert: invert, score: score,
            refine: refine, locate: locate, mul: mul, tracker: tracker, warp: warp, tiles: tiles, chroma: chroma, fit: fit, blur: blur,
-           pose: pose, lift: lift, setup: setup, difference: difference, judge: judge, detect: detect };
+           pose: pose, lift: lift, setup: setup, difference: difference, judge: judge, detect: detect, fuse: fuse };
 })();
 if (typeof module !== "undefined") module.exports = DartVision;
+//---------------------------------------------------------------------
+//
+// QR Code Generator for JavaScript
+//
+// Copyright (c) 2009 Kazuhiko Arase
+//
+// URL: http://www.d-project.com/
+//
+// Licensed under the MIT license:
+//  http://www.opensource.org/licenses/mit-license.php
+//
+// The word 'QR Code' is registered trademark of
+// DENSO WAVE INCORPORATED
+//  http://www.denso-wave.com/qrcode/faqpatent-e.html
+//
+//---------------------------------------------------------------------
+
+var qrcode = function() {
+
+  //---------------------------------------------------------------------
+  // qrcode
+  //---------------------------------------------------------------------
+
+  /**
+   * qrcode
+   * @param typeNumber 1 to 40
+   * @param errorCorrectionLevel 'L','M','Q','H'
+   */
+  var qrcode = function(typeNumber, errorCorrectionLevel) {
+
+    var PAD0 = 0xEC;
+    var PAD1 = 0x11;
+
+    var _typeNumber = typeNumber;
+    var _errorCorrectionLevel = QRErrorCorrectionLevel[errorCorrectionLevel];
+    var _modules = null;
+    var _moduleCount = 0;
+    var _dataCache = null;
+    var _dataList = [];
+
+    var _this = {};
+
+    var makeImpl = function(test, maskPattern) {
+
+      _moduleCount = _typeNumber * 4 + 17;
+      _modules = function(moduleCount) {
+        var modules = new Array(moduleCount);
+        for (var row = 0; row < moduleCount; row += 1) {
+          modules[row] = new Array(moduleCount);
+          for (var col = 0; col < moduleCount; col += 1) {
+            modules[row][col] = null;
+          }
+        }
+        return modules;
+      }(_moduleCount);
+
+      setupPositionProbePattern(0, 0);
+      setupPositionProbePattern(_moduleCount - 7, 0);
+      setupPositionProbePattern(0, _moduleCount - 7);
+      setupPositionAdjustPattern();
+      setupTimingPattern();
+      setupTypeInfo(test, maskPattern);
+
+      if (_typeNumber >= 7) {
+        setupTypeNumber(test);
+      }
+
+      if (_dataCache == null) {
+        _dataCache = createData(_typeNumber, _errorCorrectionLevel, _dataList);
+      }
+
+      mapData(_dataCache, maskPattern);
+    };
+
+    var setupPositionProbePattern = function(row, col) {
+
+      for (var r = -1; r <= 7; r += 1) {
+
+        if (row + r <= -1 || _moduleCount <= row + r) continue;
+
+        for (var c = -1; c <= 7; c += 1) {
+
+          if (col + c <= -1 || _moduleCount <= col + c) continue;
+
+          if ( (0 <= r && r <= 6 && (c == 0 || c == 6) )
+              || (0 <= c && c <= 6 && (r == 0 || r == 6) )
+              || (2 <= r && r <= 4 && 2 <= c && c <= 4) ) {
+            _modules[row + r][col + c] = true;
+          } else {
+            _modules[row + r][col + c] = false;
+          }
+        }
+      }
+    };
+
+    var getBestMaskPattern = function() {
+
+      var minLostPoint = 0;
+      var pattern = 0;
+
+      for (var i = 0; i < 8; i += 1) {
+
+        makeImpl(true, i);
+
+        var lostPoint = QRUtil.getLostPoint(_this);
+
+        if (i == 0 || minLostPoint > lostPoint) {
+          minLostPoint = lostPoint;
+          pattern = i;
+        }
+      }
+
+      return pattern;
+    };
+
+    var setupTimingPattern = function() {
+
+      for (var r = 8; r < _moduleCount - 8; r += 1) {
+        if (_modules[r][6] != null) {
+          continue;
+        }
+        _modules[r][6] = (r % 2 == 0);
+      }
+
+      for (var c = 8; c < _moduleCount - 8; c += 1) {
+        if (_modules[6][c] != null) {
+          continue;
+        }
+        _modules[6][c] = (c % 2 == 0);
+      }
+    };
+
+    var setupPositionAdjustPattern = function() {
+
+      var pos = QRUtil.getPatternPosition(_typeNumber);
+
+      for (var i = 0; i < pos.length; i += 1) {
+
+        for (var j = 0; j < pos.length; j += 1) {
+
+          var row = pos[i];
+          var col = pos[j];
+
+          if (_modules[row][col] != null) {
+            continue;
+          }
+
+          for (var r = -2; r <= 2; r += 1) {
+
+            for (var c = -2; c <= 2; c += 1) {
+
+              if (r == -2 || r == 2 || c == -2 || c == 2
+                  || (r == 0 && c == 0) ) {
+                _modules[row + r][col + c] = true;
+              } else {
+                _modules[row + r][col + c] = false;
+              }
+            }
+          }
+        }
+      }
+    };
+
+    var setupTypeNumber = function(test) {
+
+      var bits = QRUtil.getBCHTypeNumber(_typeNumber);
+
+      for (var i = 0; i < 18; i += 1) {
+        var mod = (!test && ( (bits >> i) & 1) == 1);
+        _modules[Math.floor(i / 3)][i % 3 + _moduleCount - 8 - 3] = mod;
+      }
+
+      for (var i = 0; i < 18; i += 1) {
+        var mod = (!test && ( (bits >> i) & 1) == 1);
+        _modules[i % 3 + _moduleCount - 8 - 3][Math.floor(i / 3)] = mod;
+      }
+    };
+
+    var setupTypeInfo = function(test, maskPattern) {
+
+      var data = (_errorCorrectionLevel << 3) | maskPattern;
+      var bits = QRUtil.getBCHTypeInfo(data);
+
+      // vertical
+      for (var i = 0; i < 15; i += 1) {
+
+        var mod = (!test && ( (bits >> i) & 1) == 1);
+
+        if (i < 6) {
+          _modules[i][8] = mod;
+        } else if (i < 8) {
+          _modules[i + 1][8] = mod;
+        } else {
+          _modules[_moduleCount - 15 + i][8] = mod;
+        }
+      }
+
+      // horizontal
+      for (var i = 0; i < 15; i += 1) {
+
+        var mod = (!test && ( (bits >> i) & 1) == 1);
+
+        if (i < 8) {
+          _modules[8][_moduleCount - i - 1] = mod;
+        } else if (i < 9) {
+          _modules[8][15 - i - 1 + 1] = mod;
+        } else {
+          _modules[8][15 - i - 1] = mod;
+        }
+      }
+
+      // fixed module
+      _modules[_moduleCount - 8][8] = (!test);
+    };
+
+    var mapData = function(data, maskPattern) {
+
+      var inc = -1;
+      var row = _moduleCount - 1;
+      var bitIndex = 7;
+      var byteIndex = 0;
+      var maskFunc = QRUtil.getMaskFunction(maskPattern);
+
+      for (var col = _moduleCount - 1; col > 0; col -= 2) {
+
+        if (col == 6) col -= 1;
+
+        while (true) {
+
+          for (var c = 0; c < 2; c += 1) {
+
+            if (_modules[row][col - c] == null) {
+
+              var dark = false;
+
+              if (byteIndex < data.length) {
+                dark = ( ( (data[byteIndex] >>> bitIndex) & 1) == 1);
+              }
+
+              var mask = maskFunc(row, col - c);
+
+              if (mask) {
+                dark = !dark;
+              }
+
+              _modules[row][col - c] = dark;
+              bitIndex -= 1;
+
+              if (bitIndex == -1) {
+                byteIndex += 1;
+                bitIndex = 7;
+              }
+            }
+          }
+
+          row += inc;
+
+          if (row < 0 || _moduleCount <= row) {
+            row -= inc;
+            inc = -inc;
+            break;
+          }
+        }
+      }
+    };
+
+    var createBytes = function(buffer, rsBlocks) {
+
+      var offset = 0;
+
+      var maxDcCount = 0;
+      var maxEcCount = 0;
+
+      var dcdata = new Array(rsBlocks.length);
+      var ecdata = new Array(rsBlocks.length);
+
+      for (var r = 0; r < rsBlocks.length; r += 1) {
+
+        var dcCount = rsBlocks[r].dataCount;
+        var ecCount = rsBlocks[r].totalCount - dcCount;
+
+        maxDcCount = Math.max(maxDcCount, dcCount);
+        maxEcCount = Math.max(maxEcCount, ecCount);
+
+        dcdata[r] = new Array(dcCount);
+
+        for (var i = 0; i < dcdata[r].length; i += 1) {
+          dcdata[r][i] = 0xff & buffer.getBuffer()[i + offset];
+        }
+        offset += dcCount;
+
+        var rsPoly = QRUtil.getErrorCorrectPolynomial(ecCount);
+        var rawPoly = qrPolynomial(dcdata[r], rsPoly.getLength() - 1);
+
+        var modPoly = rawPoly.mod(rsPoly);
+        ecdata[r] = new Array(rsPoly.getLength() - 1);
+        for (var i = 0; i < ecdata[r].length; i += 1) {
+          var modIndex = i + modPoly.getLength() - ecdata[r].length;
+          ecdata[r][i] = (modIndex >= 0)? modPoly.getAt(modIndex) : 0;
+        }
+      }
+
+      var totalCodeCount = 0;
+      for (var i = 0; i < rsBlocks.length; i += 1) {
+        totalCodeCount += rsBlocks[i].totalCount;
+      }
+
+      var data = new Array(totalCodeCount);
+      var index = 0;
+
+      for (var i = 0; i < maxDcCount; i += 1) {
+        for (var r = 0; r < rsBlocks.length; r += 1) {
+          if (i < dcdata[r].length) {
+            data[index] = dcdata[r][i];
+            index += 1;
+          }
+        }
+      }
+
+      for (var i = 0; i < maxEcCount; i += 1) {
+        for (var r = 0; r < rsBlocks.length; r += 1) {
+          if (i < ecdata[r].length) {
+            data[index] = ecdata[r][i];
+            index += 1;
+          }
+        }
+      }
+
+      return data;
+    };
+
+    var createData = function(typeNumber, errorCorrectionLevel, dataList) {
+
+      var rsBlocks = QRRSBlock.getRSBlocks(typeNumber, errorCorrectionLevel);
+
+      var buffer = qrBitBuffer();
+
+      for (var i = 0; i < dataList.length; i += 1) {
+        var data = dataList[i];
+        buffer.put(data.getMode(), 4);
+        buffer.put(data.getLength(), QRUtil.getLengthInBits(data.getMode(), typeNumber) );
+        data.write(buffer);
+      }
+
+      // calc num max data.
+      var totalDataCount = 0;
+      for (var i = 0; i < rsBlocks.length; i += 1) {
+        totalDataCount += rsBlocks[i].dataCount;
+      }
+
+      if (buffer.getLengthInBits() > totalDataCount * 8) {
+        throw 'code length overflow. ('
+          + buffer.getLengthInBits()
+          + '>'
+          + totalDataCount * 8
+          + ')';
+      }
+
+      // end code
+      if (buffer.getLengthInBits() + 4 <= totalDataCount * 8) {
+        buffer.put(0, 4);
+      }
+
+      // padding
+      while (buffer.getLengthInBits() % 8 != 0) {
+        buffer.putBit(false);
+      }
+
+      // padding
+      while (true) {
+
+        if (buffer.getLengthInBits() >= totalDataCount * 8) {
+          break;
+        }
+        buffer.put(PAD0, 8);
+
+        if (buffer.getLengthInBits() >= totalDataCount * 8) {
+          break;
+        }
+        buffer.put(PAD1, 8);
+      }
+
+      return createBytes(buffer, rsBlocks);
+    };
+
+    _this.addData = function(data, mode) {
+
+      mode = mode || 'Byte';
+
+      var newData = null;
+
+      switch(mode) {
+      case 'Numeric' :
+        newData = qrNumber(data);
+        break;
+      case 'Alphanumeric' :
+        newData = qrAlphaNum(data);
+        break;
+      case 'Byte' :
+        newData = qr8BitByte(data);
+        break;
+      case 'Kanji' :
+        newData = qrKanji(data);
+        break;
+      default :
+        throw 'mode:' + mode;
+      }
+
+      _dataList.push(newData);
+      _dataCache = null;
+    };
+
+    _this.isDark = function(row, col) {
+      if (row < 0 || _moduleCount <= row || col < 0 || _moduleCount <= col) {
+        throw row + ',' + col;
+      }
+      return _modules[row][col];
+    };
+
+    _this.getModuleCount = function() {
+      return _moduleCount;
+    };
+
+    _this.make = function() {
+      if (_typeNumber < 1) {
+        var typeNumber = 1;
+
+        for (; typeNumber < 40; typeNumber++) {
+          var rsBlocks = QRRSBlock.getRSBlocks(typeNumber, _errorCorrectionLevel);
+          var buffer = qrBitBuffer();
+
+          for (var i = 0; i < _dataList.length; i++) {
+            var data = _dataList[i];
+            buffer.put(data.getMode(), 4);
+            buffer.put(data.getLength(), QRUtil.getLengthInBits(data.getMode(), typeNumber) );
+            data.write(buffer);
+          }
+
+          var totalDataCount = 0;
+          for (var i = 0; i < rsBlocks.length; i++) {
+            totalDataCount += rsBlocks[i].dataCount;
+          }
+
+          if (buffer.getLengthInBits() <= totalDataCount * 8) {
+            break;
+          }
+        }
+
+        _typeNumber = typeNumber;
+      }
+
+      makeImpl(false, getBestMaskPattern() );
+    };
+
+    _this.createTableTag = function(cellSize, margin) {
+
+      cellSize = cellSize || 2;
+      margin = (typeof margin == 'undefined')? cellSize * 4 : margin;
+
+      var qrHtml = '';
+
+      qrHtml += '<table style="';
+      qrHtml += ' border-width: 0px; border-style: none;';
+      qrHtml += ' border-collapse: collapse;';
+      qrHtml += ' padding: 0px; margin: ' + margin + 'px;';
+      qrHtml += '">';
+      qrHtml += '<tbody>';
+
+      for (var r = 0; r < _this.getModuleCount(); r += 1) {
+
+        qrHtml += '<tr>';
+
+        for (var c = 0; c < _this.getModuleCount(); c += 1) {
+          qrHtml += '<td style="';
+          qrHtml += ' border-width: 0px; border-style: none;';
+          qrHtml += ' border-collapse: collapse;';
+          qrHtml += ' padding: 0px; margin: 0px;';
+          qrHtml += ' width: ' + cellSize + 'px;';
+          qrHtml += ' height: ' + cellSize + 'px;';
+          qrHtml += ' background-color: ';
+          qrHtml += _this.isDark(r, c)? '#000000' : '#ffffff';
+          qrHtml += ';';
+          qrHtml += '"/>';
+        }
+
+        qrHtml += '</tr>';
+      }
+
+      qrHtml += '</tbody>';
+      qrHtml += '</table>';
+
+      return qrHtml;
+    };
+
+    _this.createSvgTag = function(cellSize, margin, alt, title) {
+
+      var opts = {};
+      if (typeof arguments[0] == 'object') {
+        // Called by options.
+        opts = arguments[0];
+        // overwrite cellSize and margin.
+        cellSize = opts.cellSize;
+        margin = opts.margin;
+        alt = opts.alt;
+        title = opts.title;
+      }
+
+      cellSize = cellSize || 2;
+      margin = (typeof margin == 'undefined')? cellSize * 4 : margin;
+
+      // Compose alt property surrogate
+      alt = (typeof alt === 'string') ? {text: alt} : alt || {};
+      alt.text = alt.text || null;
+      alt.id = (alt.text) ? alt.id || 'qrcode-description' : null;
+
+      // Compose title property surrogate
+      title = (typeof title === 'string') ? {text: title} : title || {};
+      title.text = title.text || null;
+      title.id = (title.text) ? title.id || 'qrcode-title' : null;
+
+      var size = _this.getModuleCount() * cellSize + margin * 2;
+      var c, mc, r, mr, qrSvg='', rect;
+
+      rect = 'l' + cellSize + ',0 0,' + cellSize +
+        ' -' + cellSize + ',0 0,-' + cellSize + 'z ';
+
+      qrSvg += '<svg version="1.1" xmlns="http://www.w3.org/2000/svg"';
+      qrSvg += !opts.scalable ? ' width="' + size + 'px" height="' + size + 'px"' : '';
+      qrSvg += ' viewBox="0 0 ' + size + ' ' + size + '" ';
+      qrSvg += ' preserveAspectRatio="xMinYMin meet"';
+      qrSvg += (title.text || alt.text) ? ' role="img" aria-labelledby="' +
+          escapeXml([title.id, alt.id].join(' ').trim() ) + '"' : '';
+      qrSvg += '>';
+      qrSvg += (title.text) ? '<title id="' + escapeXml(title.id) + '">' +
+          escapeXml(title.text) + '</title>' : '';
+      qrSvg += (alt.text) ? '<description id="' + escapeXml(alt.id) + '">' +
+          escapeXml(alt.text) + '</description>' : '';
+      qrSvg += '<rect width="100%" height="100%" fill="white" cx="0" cy="0"/>';
+      qrSvg += '<path d="';
+
+      for (r = 0; r < _this.getModuleCount(); r += 1) {
+        mr = r * cellSize + margin;
+        for (c = 0; c < _this.getModuleCount(); c += 1) {
+          if (_this.isDark(r, c) ) {
+            mc = c*cellSize+margin;
+            qrSvg += 'M' + mc + ',' + mr + rect;
+          }
+        }
+      }
+
+      qrSvg += '" stroke="transparent" fill="black"/>';
+      qrSvg += '</svg>';
+
+      return qrSvg;
+    };
+
+    _this.createDataURL = function(cellSize, margin) {
+
+      cellSize = cellSize || 2;
+      margin = (typeof margin == 'undefined')? cellSize * 4 : margin;
+
+      var size = _this.getModuleCount() * cellSize + margin * 2;
+      var min = margin;
+      var max = size - margin;
+
+      return createDataURL(size, size, function(x, y) {
+        if (min <= x && x < max && min <= y && y < max) {
+          var c = Math.floor( (x - min) / cellSize);
+          var r = Math.floor( (y - min) / cellSize);
+          return _this.isDark(r, c)? 0 : 1;
+        } else {
+          return 1;
+        }
+      } );
+    };
+
+    _this.createImgTag = function(cellSize, margin, alt) {
+
+      cellSize = cellSize || 2;
+      margin = (typeof margin == 'undefined')? cellSize * 4 : margin;
+
+      var size = _this.getModuleCount() * cellSize + margin * 2;
+
+      var img = '';
+      img += '<img';
+      img += '\u0020src="';
+      img += _this.createDataURL(cellSize, margin);
+      img += '"';
+      img += '\u0020width="';
+      img += size;
+      img += '"';
+      img += '\u0020height="';
+      img += size;
+      img += '"';
+      if (alt) {
+        img += '\u0020alt="';
+        img += escapeXml(alt);
+        img += '"';
+      }
+      img += '/>';
+
+      return img;
+    };
+
+    var escapeXml = function(s) {
+      var escaped = '';
+      for (var i = 0; i < s.length; i += 1) {
+        var c = s.charAt(i);
+        switch(c) {
+        case '<': escaped += '&lt;'; break;
+        case '>': escaped += '&gt;'; break;
+        case '&': escaped += '&amp;'; break;
+        case '"': escaped += '&quot;'; break;
+        default : escaped += c; break;
+        }
+      }
+      return escaped;
+    };
+
+    var _createHalfASCII = function(margin) {
+      var cellSize = 1;
+      margin = (typeof margin == 'undefined')? cellSize * 2 : margin;
+
+      var size = _this.getModuleCount() * cellSize + margin * 2;
+      var min = margin;
+      var max = size - margin;
+
+      var y, x, r1, r2, p;
+
+      var blocks = {
+        '██': '█',
+        '█ ': '▀',
+        ' █': '▄',
+        '  ': ' '
+      };
+
+      var blocksLastLineNoMargin = {
+        '██': '▀',
+        '█ ': '▀',
+        ' █': ' ',
+        '  ': ' '
+      };
+
+      var ascii = '';
+      for (y = 0; y < size; y += 2) {
+        r1 = Math.floor((y - min) / cellSize);
+        r2 = Math.floor((y + 1 - min) / cellSize);
+        for (x = 0; x < size; x += 1) {
+          p = '█';
+
+          if (min <= x && x < max && min <= y && y < max && _this.isDark(r1, Math.floor((x - min) / cellSize))) {
+            p = ' ';
+          }
+
+          if (min <= x && x < max && min <= y+1 && y+1 < max && _this.isDark(r2, Math.floor((x - min) / cellSize))) {
+            p += ' ';
+          }
+          else {
+            p += '█';
+          }
+
+          // Output 2 characters per pixel, to create full square. 1 character per pixels gives only half width of square.
+          ascii += (margin < 1 && y+1 >= max) ? blocksLastLineNoMargin[p] : blocks[p];
+        }
+
+        ascii += '\n';
+      }
+
+      if (size % 2 && margin > 0) {
+        return ascii.substring(0, ascii.length - size - 1) + Array(size+1).join('▀');
+      }
+
+      return ascii.substring(0, ascii.length-1);
+    };
+
+    _this.createASCII = function(cellSize, margin) {
+      cellSize = cellSize || 1;
+
+      if (cellSize < 2) {
+        return _createHalfASCII(margin);
+      }
+
+      cellSize -= 1;
+      margin = (typeof margin == 'undefined')? cellSize * 2 : margin;
+
+      var size = _this.getModuleCount() * cellSize + margin * 2;
+      var min = margin;
+      var max = size - margin;
+
+      var y, x, r, p;
+
+      var white = Array(cellSize+1).join('██');
+      var black = Array(cellSize+1).join('  ');
+
+      var ascii = '';
+      var line = '';
+      for (y = 0; y < size; y += 1) {
+        r = Math.floor( (y - min) / cellSize);
+        line = '';
+        for (x = 0; x < size; x += 1) {
+          p = 1;
+
+          if (min <= x && x < max && min <= y && y < max && _this.isDark(r, Math.floor((x - min) / cellSize))) {
+            p = 0;
+          }
+
+          // Output 2 characters per pixel, to create full square. 1 character per pixels gives only half width of square.
+          line += p ? white : black;
+        }
+
+        for (r = 0; r < cellSize; r += 1) {
+          ascii += line + '\n';
+        }
+      }
+
+      return ascii.substring(0, ascii.length-1);
+    };
+
+    _this.renderTo2dContext = function(context, cellSize) {
+      cellSize = cellSize || 2;
+      var length = _this.getModuleCount();
+      for (var row = 0; row < length; row++) {
+        for (var col = 0; col < length; col++) {
+          context.fillStyle = _this.isDark(row, col) ? 'black' : 'white';
+          context.fillRect(col * cellSize, row * cellSize, cellSize, cellSize);
+        }
+      }
+    }
+
+    return _this;
+  };
+
+  //---------------------------------------------------------------------
+  // qrcode.stringToBytes
+  //---------------------------------------------------------------------
+
+  qrcode.stringToBytesFuncs = {
+    'default' : function(s) {
+      var bytes = [];
+      for (var i = 0; i < s.length; i += 1) {
+        var c = s.charCodeAt(i);
+        bytes.push(c & 0xff);
+      }
+      return bytes;
+    }
+  };
+
+  qrcode.stringToBytes = qrcode.stringToBytesFuncs['default'];
+
+  //---------------------------------------------------------------------
+  // qrcode.createStringToBytes
+  //---------------------------------------------------------------------
+
+  /**
+   * @param unicodeData base64 string of byte array.
+   * [16bit Unicode],[16bit Bytes], ...
+   * @param numChars
+   */
+  qrcode.createStringToBytes = function(unicodeData, numChars) {
+
+    // create conversion map.
+
+    var unicodeMap = function() {
+
+      var bin = base64DecodeInputStream(unicodeData);
+      var read = function() {
+        var b = bin.read();
+        if (b == -1) throw 'eof';
+        return b;
+      };
+
+      var count = 0;
+      var unicodeMap = {};
+      while (true) {
+        var b0 = bin.read();
+        if (b0 == -1) break;
+        var b1 = read();
+        var b2 = read();
+        var b3 = read();
+        var k = String.fromCharCode( (b0 << 8) | b1);
+        var v = (b2 << 8) | b3;
+        unicodeMap[k] = v;
+        count += 1;
+      }
+      if (count != numChars) {
+        throw count + ' != ' + numChars;
+      }
+
+      return unicodeMap;
+    }();
+
+    var unknownChar = '?'.charCodeAt(0);
+
+    return function(s) {
+      var bytes = [];
+      for (var i = 0; i < s.length; i += 1) {
+        var c = s.charCodeAt(i);
+        if (c < 128) {
+          bytes.push(c);
+        } else {
+          var b = unicodeMap[s.charAt(i)];
+          if (typeof b == 'number') {
+            if ( (b & 0xff) == b) {
+              // 1byte
+              bytes.push(b);
+            } else {
+              // 2bytes
+              bytes.push(b >>> 8);
+              bytes.push(b & 0xff);
+            }
+          } else {
+            bytes.push(unknownChar);
+          }
+        }
+      }
+      return bytes;
+    };
+  };
+
+  //---------------------------------------------------------------------
+  // QRMode
+  //---------------------------------------------------------------------
+
+  var QRMode = {
+    MODE_NUMBER :    1 << 0,
+    MODE_ALPHA_NUM : 1 << 1,
+    MODE_8BIT_BYTE : 1 << 2,
+    MODE_KANJI :     1 << 3
+  };
+
+  //---------------------------------------------------------------------
+  // QRErrorCorrectionLevel
+  //---------------------------------------------------------------------
+
+  var QRErrorCorrectionLevel = {
+    L : 1,
+    M : 0,
+    Q : 3,
+    H : 2
+  };
+
+  //---------------------------------------------------------------------
+  // QRMaskPattern
+  //---------------------------------------------------------------------
+
+  var QRMaskPattern = {
+    PATTERN000 : 0,
+    PATTERN001 : 1,
+    PATTERN010 : 2,
+    PATTERN011 : 3,
+    PATTERN100 : 4,
+    PATTERN101 : 5,
+    PATTERN110 : 6,
+    PATTERN111 : 7
+  };
+
+  //---------------------------------------------------------------------
+  // QRUtil
+  //---------------------------------------------------------------------
+
+  var QRUtil = function() {
+
+    var PATTERN_POSITION_TABLE = [
+      [],
+      [6, 18],
+      [6, 22],
+      [6, 26],
+      [6, 30],
+      [6, 34],
+      [6, 22, 38],
+      [6, 24, 42],
+      [6, 26, 46],
+      [6, 28, 50],
+      [6, 30, 54],
+      [6, 32, 58],
+      [6, 34, 62],
+      [6, 26, 46, 66],
+      [6, 26, 48, 70],
+      [6, 26, 50, 74],
+      [6, 30, 54, 78],
+      [6, 30, 56, 82],
+      [6, 30, 58, 86],
+      [6, 34, 62, 90],
+      [6, 28, 50, 72, 94],
+      [6, 26, 50, 74, 98],
+      [6, 30, 54, 78, 102],
+      [6, 28, 54, 80, 106],
+      [6, 32, 58, 84, 110],
+      [6, 30, 58, 86, 114],
+      [6, 34, 62, 90, 118],
+      [6, 26, 50, 74, 98, 122],
+      [6, 30, 54, 78, 102, 126],
+      [6, 26, 52, 78, 104, 130],
+      [6, 30, 56, 82, 108, 134],
+      [6, 34, 60, 86, 112, 138],
+      [6, 30, 58, 86, 114, 142],
+      [6, 34, 62, 90, 118, 146],
+      [6, 30, 54, 78, 102, 126, 150],
+      [6, 24, 50, 76, 102, 128, 154],
+      [6, 28, 54, 80, 106, 132, 158],
+      [6, 32, 58, 84, 110, 136, 162],
+      [6, 26, 54, 82, 110, 138, 166],
+      [6, 30, 58, 86, 114, 142, 170]
+    ];
+    var G15 = (1 << 10) | (1 << 8) | (1 << 5) | (1 << 4) | (1 << 2) | (1 << 1) | (1 << 0);
+    var G18 = (1 << 12) | (1 << 11) | (1 << 10) | (1 << 9) | (1 << 8) | (1 << 5) | (1 << 2) | (1 << 0);
+    var G15_MASK = (1 << 14) | (1 << 12) | (1 << 10) | (1 << 4) | (1 << 1);
+
+    var _this = {};
+
+    var getBCHDigit = function(data) {
+      var digit = 0;
+      while (data != 0) {
+        digit += 1;
+        data >>>= 1;
+      }
+      return digit;
+    };
+
+    _this.getBCHTypeInfo = function(data) {
+      var d = data << 10;
+      while (getBCHDigit(d) - getBCHDigit(G15) >= 0) {
+        d ^= (G15 << (getBCHDigit(d) - getBCHDigit(G15) ) );
+      }
+      return ( (data << 10) | d) ^ G15_MASK;
+    };
+
+    _this.getBCHTypeNumber = function(data) {
+      var d = data << 12;
+      while (getBCHDigit(d) - getBCHDigit(G18) >= 0) {
+        d ^= (G18 << (getBCHDigit(d) - getBCHDigit(G18) ) );
+      }
+      return (data << 12) | d;
+    };
+
+    _this.getPatternPosition = function(typeNumber) {
+      return PATTERN_POSITION_TABLE[typeNumber - 1];
+    };
+
+    _this.getMaskFunction = function(maskPattern) {
+
+      switch (maskPattern) {
+
+      case QRMaskPattern.PATTERN000 :
+        return function(i, j) { return (i + j) % 2 == 0; };
+      case QRMaskPattern.PATTERN001 :
+        return function(i, j) { return i % 2 == 0; };
+      case QRMaskPattern.PATTERN010 :
+        return function(i, j) { return j % 3 == 0; };
+      case QRMaskPattern.PATTERN011 :
+        return function(i, j) { return (i + j) % 3 == 0; };
+      case QRMaskPattern.PATTERN100 :
+        return function(i, j) { return (Math.floor(i / 2) + Math.floor(j / 3) ) % 2 == 0; };
+      case QRMaskPattern.PATTERN101 :
+        return function(i, j) { return (i * j) % 2 + (i * j) % 3 == 0; };
+      case QRMaskPattern.PATTERN110 :
+        return function(i, j) { return ( (i * j) % 2 + (i * j) % 3) % 2 == 0; };
+      case QRMaskPattern.PATTERN111 :
+        return function(i, j) { return ( (i * j) % 3 + (i + j) % 2) % 2 == 0; };
+
+      default :
+        throw 'bad maskPattern:' + maskPattern;
+      }
+    };
+
+    _this.getErrorCorrectPolynomial = function(errorCorrectLength) {
+      var a = qrPolynomial([1], 0);
+      for (var i = 0; i < errorCorrectLength; i += 1) {
+        a = a.multiply(qrPolynomial([1, QRMath.gexp(i)], 0) );
+      }
+      return a;
+    };
+
+    _this.getLengthInBits = function(mode, type) {
+
+      if (1 <= type && type < 10) {
+
+        // 1 - 9
+
+        switch(mode) {
+        case QRMode.MODE_NUMBER    : return 10;
+        case QRMode.MODE_ALPHA_NUM : return 9;
+        case QRMode.MODE_8BIT_BYTE : return 8;
+        case QRMode.MODE_KANJI     : return 8;
+        default :
+          throw 'mode:' + mode;
+        }
+
+      } else if (type < 27) {
+
+        // 10 - 26
+
+        switch(mode) {
+        case QRMode.MODE_NUMBER    : return 12;
+        case QRMode.MODE_ALPHA_NUM : return 11;
+        case QRMode.MODE_8BIT_BYTE : return 16;
+        case QRMode.MODE_KANJI     : return 10;
+        default :
+          throw 'mode:' + mode;
+        }
+
+      } else if (type < 41) {
+
+        // 27 - 40
+
+        switch(mode) {
+        case QRMode.MODE_NUMBER    : return 14;
+        case QRMode.MODE_ALPHA_NUM : return 13;
+        case QRMode.MODE_8BIT_BYTE : return 16;
+        case QRMode.MODE_KANJI     : return 12;
+        default :
+          throw 'mode:' + mode;
+        }
+
+      } else {
+        throw 'type:' + type;
+      }
+    };
+
+    _this.getLostPoint = function(qrcode) {
+
+      var moduleCount = qrcode.getModuleCount();
+
+      var lostPoint = 0;
+
+      // LEVEL1
+
+      for (var row = 0; row < moduleCount; row += 1) {
+        for (var col = 0; col < moduleCount; col += 1) {
+
+          var sameCount = 0;
+          var dark = qrcode.isDark(row, col);
+
+          for (var r = -1; r <= 1; r += 1) {
+
+            if (row + r < 0 || moduleCount <= row + r) {
+              continue;
+            }
+
+            for (var c = -1; c <= 1; c += 1) {
+
+              if (col + c < 0 || moduleCount <= col + c) {
+                continue;
+              }
+
+              if (r == 0 && c == 0) {
+                continue;
+              }
+
+              if (dark == qrcode.isDark(row + r, col + c) ) {
+                sameCount += 1;
+              }
+            }
+          }
+
+          if (sameCount > 5) {
+            lostPoint += (3 + sameCount - 5);
+          }
+        }
+      };
+
+      // LEVEL2
+
+      for (var row = 0; row < moduleCount - 1; row += 1) {
+        for (var col = 0; col < moduleCount - 1; col += 1) {
+          var count = 0;
+          if (qrcode.isDark(row, col) ) count += 1;
+          if (qrcode.isDark(row + 1, col) ) count += 1;
+          if (qrcode.isDark(row, col + 1) ) count += 1;
+          if (qrcode.isDark(row + 1, col + 1) ) count += 1;
+          if (count == 0 || count == 4) {
+            lostPoint += 3;
+          }
+        }
+      }
+
+      // LEVEL3
+
+      for (var row = 0; row < moduleCount; row += 1) {
+        for (var col = 0; col < moduleCount - 6; col += 1) {
+          if (qrcode.isDark(row, col)
+              && !qrcode.isDark(row, col + 1)
+              &&  qrcode.isDark(row, col + 2)
+              &&  qrcode.isDark(row, col + 3)
+              &&  qrcode.isDark(row, col + 4)
+              && !qrcode.isDark(row, col + 5)
+              &&  qrcode.isDark(row, col + 6) ) {
+            lostPoint += 40;
+          }
+        }
+      }
+
+      for (var col = 0; col < moduleCount; col += 1) {
+        for (var row = 0; row < moduleCount - 6; row += 1) {
+          if (qrcode.isDark(row, col)
+              && !qrcode.isDark(row + 1, col)
+              &&  qrcode.isDark(row + 2, col)
+              &&  qrcode.isDark(row + 3, col)
+              &&  qrcode.isDark(row + 4, col)
+              && !qrcode.isDark(row + 5, col)
+              &&  qrcode.isDark(row + 6, col) ) {
+            lostPoint += 40;
+          }
+        }
+      }
+
+      // LEVEL4
+
+      var darkCount = 0;
+
+      for (var col = 0; col < moduleCount; col += 1) {
+        for (var row = 0; row < moduleCount; row += 1) {
+          if (qrcode.isDark(row, col) ) {
+            darkCount += 1;
+          }
+        }
+      }
+
+      var ratio = Math.abs(100 * darkCount / moduleCount / moduleCount - 50) / 5;
+      lostPoint += ratio * 10;
+
+      return lostPoint;
+    };
+
+    return _this;
+  }();
+
+  //---------------------------------------------------------------------
+  // QRMath
+  //---------------------------------------------------------------------
+
+  var QRMath = function() {
+
+    var EXP_TABLE = new Array(256);
+    var LOG_TABLE = new Array(256);
+
+    // initialize tables
+    for (var i = 0; i < 8; i += 1) {
+      EXP_TABLE[i] = 1 << i;
+    }
+    for (var i = 8; i < 256; i += 1) {
+      EXP_TABLE[i] = EXP_TABLE[i - 4]
+        ^ EXP_TABLE[i - 5]
+        ^ EXP_TABLE[i - 6]
+        ^ EXP_TABLE[i - 8];
+    }
+    for (var i = 0; i < 255; i += 1) {
+      LOG_TABLE[EXP_TABLE[i] ] = i;
+    }
+
+    var _this = {};
+
+    _this.glog = function(n) {
+
+      if (n < 1) {
+        throw 'glog(' + n + ')';
+      }
+
+      return LOG_TABLE[n];
+    };
+
+    _this.gexp = function(n) {
+
+      while (n < 0) {
+        n += 255;
+      }
+
+      while (n >= 256) {
+        n -= 255;
+      }
+
+      return EXP_TABLE[n];
+    };
+
+    return _this;
+  }();
+
+  //---------------------------------------------------------------------
+  // qrPolynomial
+  //---------------------------------------------------------------------
+
+  function qrPolynomial(num, shift) {
+
+    if (typeof num.length == 'undefined') {
+      throw num.length + '/' + shift;
+    }
+
+    var _num = function() {
+      var offset = 0;
+      while (offset < num.length && num[offset] == 0) {
+        offset += 1;
+      }
+      var _num = new Array(num.length - offset + shift);
+      for (var i = 0; i < num.length - offset; i += 1) {
+        _num[i] = num[i + offset];
+      }
+      return _num;
+    }();
+
+    var _this = {};
+
+    _this.getAt = function(index) {
+      return _num[index];
+    };
+
+    _this.getLength = function() {
+      return _num.length;
+    };
+
+    _this.multiply = function(e) {
+
+      var num = new Array(_this.getLength() + e.getLength() - 1);
+
+      for (var i = 0; i < _this.getLength(); i += 1) {
+        for (var j = 0; j < e.getLength(); j += 1) {
+          num[i + j] ^= QRMath.gexp(QRMath.glog(_this.getAt(i) ) + QRMath.glog(e.getAt(j) ) );
+        }
+      }
+
+      return qrPolynomial(num, 0);
+    };
+
+    _this.mod = function(e) {
+
+      if (_this.getLength() - e.getLength() < 0) {
+        return _this;
+      }
+
+      var ratio = QRMath.glog(_this.getAt(0) ) - QRMath.glog(e.getAt(0) );
+
+      var num = new Array(_this.getLength() );
+      for (var i = 0; i < _this.getLength(); i += 1) {
+        num[i] = _this.getAt(i);
+      }
+
+      for (var i = 0; i < e.getLength(); i += 1) {
+        num[i] ^= QRMath.gexp(QRMath.glog(e.getAt(i) ) + ratio);
+      }
+
+      // recursive call
+      return qrPolynomial(num, 0).mod(e);
+    };
+
+    return _this;
+  };
+
+  //---------------------------------------------------------------------
+  // QRRSBlock
+  //---------------------------------------------------------------------
+
+  var QRRSBlock = function() {
+
+    var RS_BLOCK_TABLE = [
+
+      // L
+      // M
+      // Q
+      // H
+
+      // 1
+      [1, 26, 19],
+      [1, 26, 16],
+      [1, 26, 13],
+      [1, 26, 9],
+
+      // 2
+      [1, 44, 34],
+      [1, 44, 28],
+      [1, 44, 22],
+      [1, 44, 16],
+
+      // 3
+      [1, 70, 55],
+      [1, 70, 44],
+      [2, 35, 17],
+      [2, 35, 13],
+
+      // 4
+      [1, 100, 80],
+      [2, 50, 32],
+      [2, 50, 24],
+      [4, 25, 9],
+
+      // 5
+      [1, 134, 108],
+      [2, 67, 43],
+      [2, 33, 15, 2, 34, 16],
+      [2, 33, 11, 2, 34, 12],
+
+      // 6
+      [2, 86, 68],
+      [4, 43, 27],
+      [4, 43, 19],
+      [4, 43, 15],
+
+      // 7
+      [2, 98, 78],
+      [4, 49, 31],
+      [2, 32, 14, 4, 33, 15],
+      [4, 39, 13, 1, 40, 14],
+
+      // 8
+      [2, 121, 97],
+      [2, 60, 38, 2, 61, 39],
+      [4, 40, 18, 2, 41, 19],
+      [4, 40, 14, 2, 41, 15],
+
+      // 9
+      [2, 146, 116],
+      [3, 58, 36, 2, 59, 37],
+      [4, 36, 16, 4, 37, 17],
+      [4, 36, 12, 4, 37, 13],
+
+      // 10
+      [2, 86, 68, 2, 87, 69],
+      [4, 69, 43, 1, 70, 44],
+      [6, 43, 19, 2, 44, 20],
+      [6, 43, 15, 2, 44, 16],
+
+      // 11
+      [4, 101, 81],
+      [1, 80, 50, 4, 81, 51],
+      [4, 50, 22, 4, 51, 23],
+      [3, 36, 12, 8, 37, 13],
+
+      // 12
+      [2, 116, 92, 2, 117, 93],
+      [6, 58, 36, 2, 59, 37],
+      [4, 46, 20, 6, 47, 21],
+      [7, 42, 14, 4, 43, 15],
+
+      // 13
+      [4, 133, 107],
+      [8, 59, 37, 1, 60, 38],
+      [8, 44, 20, 4, 45, 21],
+      [12, 33, 11, 4, 34, 12],
+
+      // 14
+      [3, 145, 115, 1, 146, 116],
+      [4, 64, 40, 5, 65, 41],
+      [11, 36, 16, 5, 37, 17],
+      [11, 36, 12, 5, 37, 13],
+
+      // 15
+      [5, 109, 87, 1, 110, 88],
+      [5, 65, 41, 5, 66, 42],
+      [5, 54, 24, 7, 55, 25],
+      [11, 36, 12, 7, 37, 13],
+
+      // 16
+      [5, 122, 98, 1, 123, 99],
+      [7, 73, 45, 3, 74, 46],
+      [15, 43, 19, 2, 44, 20],
+      [3, 45, 15, 13, 46, 16],
+
+      // 17
+      [1, 135, 107, 5, 136, 108],
+      [10, 74, 46, 1, 75, 47],
+      [1, 50, 22, 15, 51, 23],
+      [2, 42, 14, 17, 43, 15],
+
+      // 18
+      [5, 150, 120, 1, 151, 121],
+      [9, 69, 43, 4, 70, 44],
+      [17, 50, 22, 1, 51, 23],
+      [2, 42, 14, 19, 43, 15],
+
+      // 19
+      [3, 141, 113, 4, 142, 114],
+      [3, 70, 44, 11, 71, 45],
+      [17, 47, 21, 4, 48, 22],
+      [9, 39, 13, 16, 40, 14],
+
+      // 20
+      [3, 135, 107, 5, 136, 108],
+      [3, 67, 41, 13, 68, 42],
+      [15, 54, 24, 5, 55, 25],
+      [15, 43, 15, 10, 44, 16],
+
+      // 21
+      [4, 144, 116, 4, 145, 117],
+      [17, 68, 42],
+      [17, 50, 22, 6, 51, 23],
+      [19, 46, 16, 6, 47, 17],
+
+      // 22
+      [2, 139, 111, 7, 140, 112],
+      [17, 74, 46],
+      [7, 54, 24, 16, 55, 25],
+      [34, 37, 13],
+
+      // 23
+      [4, 151, 121, 5, 152, 122],
+      [4, 75, 47, 14, 76, 48],
+      [11, 54, 24, 14, 55, 25],
+      [16, 45, 15, 14, 46, 16],
+
+      // 24
+      [6, 147, 117, 4, 148, 118],
+      [6, 73, 45, 14, 74, 46],
+      [11, 54, 24, 16, 55, 25],
+      [30, 46, 16, 2, 47, 17],
+
+      // 25
+      [8, 132, 106, 4, 133, 107],
+      [8, 75, 47, 13, 76, 48],
+      [7, 54, 24, 22, 55, 25],
+      [22, 45, 15, 13, 46, 16],
+
+      // 26
+      [10, 142, 114, 2, 143, 115],
+      [19, 74, 46, 4, 75, 47],
+      [28, 50, 22, 6, 51, 23],
+      [33, 46, 16, 4, 47, 17],
+
+      // 27
+      [8, 152, 122, 4, 153, 123],
+      [22, 73, 45, 3, 74, 46],
+      [8, 53, 23, 26, 54, 24],
+      [12, 45, 15, 28, 46, 16],
+
+      // 28
+      [3, 147, 117, 10, 148, 118],
+      [3, 73, 45, 23, 74, 46],
+      [4, 54, 24, 31, 55, 25],
+      [11, 45, 15, 31, 46, 16],
+
+      // 29
+      [7, 146, 116, 7, 147, 117],
+      [21, 73, 45, 7, 74, 46],
+      [1, 53, 23, 37, 54, 24],
+      [19, 45, 15, 26, 46, 16],
+
+      // 30
+      [5, 145, 115, 10, 146, 116],
+      [19, 75, 47, 10, 76, 48],
+      [15, 54, 24, 25, 55, 25],
+      [23, 45, 15, 25, 46, 16],
+
+      // 31
+      [13, 145, 115, 3, 146, 116],
+      [2, 74, 46, 29, 75, 47],
+      [42, 54, 24, 1, 55, 25],
+      [23, 45, 15, 28, 46, 16],
+
+      // 32
+      [17, 145, 115],
+      [10, 74, 46, 23, 75, 47],
+      [10, 54, 24, 35, 55, 25],
+      [19, 45, 15, 35, 46, 16],
+
+      // 33
+      [17, 145, 115, 1, 146, 116],
+      [14, 74, 46, 21, 75, 47],
+      [29, 54, 24, 19, 55, 25],
+      [11, 45, 15, 46, 46, 16],
+
+      // 34
+      [13, 145, 115, 6, 146, 116],
+      [14, 74, 46, 23, 75, 47],
+      [44, 54, 24, 7, 55, 25],
+      [59, 46, 16, 1, 47, 17],
+
+      // 35
+      [12, 151, 121, 7, 152, 122],
+      [12, 75, 47, 26, 76, 48],
+      [39, 54, 24, 14, 55, 25],
+      [22, 45, 15, 41, 46, 16],
+
+      // 36
+      [6, 151, 121, 14, 152, 122],
+      [6, 75, 47, 34, 76, 48],
+      [46, 54, 24, 10, 55, 25],
+      [2, 45, 15, 64, 46, 16],
+
+      // 37
+      [17, 152, 122, 4, 153, 123],
+      [29, 74, 46, 14, 75, 47],
+      [49, 54, 24, 10, 55, 25],
+      [24, 45, 15, 46, 46, 16],
+
+      // 38
+      [4, 152, 122, 18, 153, 123],
+      [13, 74, 46, 32, 75, 47],
+      [48, 54, 24, 14, 55, 25],
+      [42, 45, 15, 32, 46, 16],
+
+      // 39
+      [20, 147, 117, 4, 148, 118],
+      [40, 75, 47, 7, 76, 48],
+      [43, 54, 24, 22, 55, 25],
+      [10, 45, 15, 67, 46, 16],
+
+      // 40
+      [19, 148, 118, 6, 149, 119],
+      [18, 75, 47, 31, 76, 48],
+      [34, 54, 24, 34, 55, 25],
+      [20, 45, 15, 61, 46, 16]
+    ];
+
+    var qrRSBlock = function(totalCount, dataCount) {
+      var _this = {};
+      _this.totalCount = totalCount;
+      _this.dataCount = dataCount;
+      return _this;
+    };
+
+    var _this = {};
+
+    var getRsBlockTable = function(typeNumber, errorCorrectionLevel) {
+
+      switch(errorCorrectionLevel) {
+      case QRErrorCorrectionLevel.L :
+        return RS_BLOCK_TABLE[(typeNumber - 1) * 4 + 0];
+      case QRErrorCorrectionLevel.M :
+        return RS_BLOCK_TABLE[(typeNumber - 1) * 4 + 1];
+      case QRErrorCorrectionLevel.Q :
+        return RS_BLOCK_TABLE[(typeNumber - 1) * 4 + 2];
+      case QRErrorCorrectionLevel.H :
+        return RS_BLOCK_TABLE[(typeNumber - 1) * 4 + 3];
+      default :
+        return undefined;
+      }
+    };
+
+    _this.getRSBlocks = function(typeNumber, errorCorrectionLevel) {
+
+      var rsBlock = getRsBlockTable(typeNumber, errorCorrectionLevel);
+
+      if (typeof rsBlock == 'undefined') {
+        throw 'bad rs block @ typeNumber:' + typeNumber +
+            '/errorCorrectionLevel:' + errorCorrectionLevel;
+      }
+
+      var length = rsBlock.length / 3;
+
+      var list = [];
+
+      for (var i = 0; i < length; i += 1) {
+
+        var count = rsBlock[i * 3 + 0];
+        var totalCount = rsBlock[i * 3 + 1];
+        var dataCount = rsBlock[i * 3 + 2];
+
+        for (var j = 0; j < count; j += 1) {
+          list.push(qrRSBlock(totalCount, dataCount) );
+        }
+      }
+
+      return list;
+    };
+
+    return _this;
+  }();
+
+  //---------------------------------------------------------------------
+  // qrBitBuffer
+  //---------------------------------------------------------------------
+
+  var qrBitBuffer = function() {
+
+    var _buffer = [];
+    var _length = 0;
+
+    var _this = {};
+
+    _this.getBuffer = function() {
+      return _buffer;
+    };
+
+    _this.getAt = function(index) {
+      var bufIndex = Math.floor(index / 8);
+      return ( (_buffer[bufIndex] >>> (7 - index % 8) ) & 1) == 1;
+    };
+
+    _this.put = function(num, length) {
+      for (var i = 0; i < length; i += 1) {
+        _this.putBit( ( (num >>> (length - i - 1) ) & 1) == 1);
+      }
+    };
+
+    _this.getLengthInBits = function() {
+      return _length;
+    };
+
+    _this.putBit = function(bit) {
+
+      var bufIndex = Math.floor(_length / 8);
+      if (_buffer.length <= bufIndex) {
+        _buffer.push(0);
+      }
+
+      if (bit) {
+        _buffer[bufIndex] |= (0x80 >>> (_length % 8) );
+      }
+
+      _length += 1;
+    };
+
+    return _this;
+  };
+
+  //---------------------------------------------------------------------
+  // qrNumber
+  //---------------------------------------------------------------------
+
+  var qrNumber = function(data) {
+
+    var _mode = QRMode.MODE_NUMBER;
+    var _data = data;
+
+    var _this = {};
+
+    _this.getMode = function() {
+      return _mode;
+    };
+
+    _this.getLength = function(buffer) {
+      return _data.length;
+    };
+
+    _this.write = function(buffer) {
+
+      var data = _data;
+
+      var i = 0;
+
+      while (i + 2 < data.length) {
+        buffer.put(strToNum(data.substring(i, i + 3) ), 10);
+        i += 3;
+      }
+
+      if (i < data.length) {
+        if (data.length - i == 1) {
+          buffer.put(strToNum(data.substring(i, i + 1) ), 4);
+        } else if (data.length - i == 2) {
+          buffer.put(strToNum(data.substring(i, i + 2) ), 7);
+        }
+      }
+    };
+
+    var strToNum = function(s) {
+      var num = 0;
+      for (var i = 0; i < s.length; i += 1) {
+        num = num * 10 + chatToNum(s.charAt(i) );
+      }
+      return num;
+    };
+
+    var chatToNum = function(c) {
+      if ('0' <= c && c <= '9') {
+        return c.charCodeAt(0) - '0'.charCodeAt(0);
+      }
+      throw 'illegal char :' + c;
+    };
+
+    return _this;
+  };
+
+  //---------------------------------------------------------------------
+  // qrAlphaNum
+  //---------------------------------------------------------------------
+
+  var qrAlphaNum = function(data) {
+
+    var _mode = QRMode.MODE_ALPHA_NUM;
+    var _data = data;
+
+    var _this = {};
+
+    _this.getMode = function() {
+      return _mode;
+    };
+
+    _this.getLength = function(buffer) {
+      return _data.length;
+    };
+
+    _this.write = function(buffer) {
+
+      var s = _data;
+
+      var i = 0;
+
+      while (i + 1 < s.length) {
+        buffer.put(
+          getCode(s.charAt(i) ) * 45 +
+          getCode(s.charAt(i + 1) ), 11);
+        i += 2;
+      }
+
+      if (i < s.length) {
+        buffer.put(getCode(s.charAt(i) ), 6);
+      }
+    };
+
+    var getCode = function(c) {
+
+      if ('0' <= c && c <= '9') {
+        return c.charCodeAt(0) - '0'.charCodeAt(0);
+      } else if ('A' <= c && c <= 'Z') {
+        return c.charCodeAt(0) - 'A'.charCodeAt(0) + 10;
+      } else {
+        switch (c) {
+        case ' ' : return 36;
+        case '$' : return 37;
+        case '%' : return 38;
+        case '*' : return 39;
+        case '+' : return 40;
+        case '-' : return 41;
+        case '.' : return 42;
+        case '/' : return 43;
+        case ':' : return 44;
+        default :
+          throw 'illegal char :' + c;
+        }
+      }
+    };
+
+    return _this;
+  };
+
+  //---------------------------------------------------------------------
+  // qr8BitByte
+  //---------------------------------------------------------------------
+
+  var qr8BitByte = function(data) {
+
+    var _mode = QRMode.MODE_8BIT_BYTE;
+    var _data = data;
+    var _bytes = qrcode.stringToBytes(data);
+
+    var _this = {};
+
+    _this.getMode = function() {
+      return _mode;
+    };
+
+    _this.getLength = function(buffer) {
+      return _bytes.length;
+    };
+
+    _this.write = function(buffer) {
+      for (var i = 0; i < _bytes.length; i += 1) {
+        buffer.put(_bytes[i], 8);
+      }
+    };
+
+    return _this;
+  };
+
+  //---------------------------------------------------------------------
+  // qrKanji
+  //---------------------------------------------------------------------
+
+  var qrKanji = function(data) {
+
+    var _mode = QRMode.MODE_KANJI;
+    var _data = data;
+
+    var stringToBytes = qrcode.stringToBytesFuncs['SJIS'];
+    if (!stringToBytes) {
+      throw 'sjis not supported.';
+    }
+    !function(c, code) {
+      // self test for sjis support.
+      var test = stringToBytes(c);
+      if (test.length != 2 || ( (test[0] << 8) | test[1]) != code) {
+        throw 'sjis not supported.';
+      }
+    }('\u53cb', 0x9746);
+
+    var _bytes = stringToBytes(data);
+
+    var _this = {};
+
+    _this.getMode = function() {
+      return _mode;
+    };
+
+    _this.getLength = function(buffer) {
+      return ~~(_bytes.length / 2);
+    };
+
+    _this.write = function(buffer) {
+
+      var data = _bytes;
+
+      var i = 0;
+
+      while (i + 1 < data.length) {
+
+        var c = ( (0xff & data[i]) << 8) | (0xff & data[i + 1]);
+
+        if (0x8140 <= c && c <= 0x9FFC) {
+          c -= 0x8140;
+        } else if (0xE040 <= c && c <= 0xEBBF) {
+          c -= 0xC140;
+        } else {
+          throw 'illegal char at ' + (i + 1) + '/' + c;
+        }
+
+        c = ( (c >>> 8) & 0xff) * 0xC0 + (c & 0xff);
+
+        buffer.put(c, 13);
+
+        i += 2;
+      }
+
+      if (i < data.length) {
+        throw 'illegal char at ' + (i + 1);
+      }
+    };
+
+    return _this;
+  };
+
+  //=====================================================================
+  // GIF Support etc.
+  //
+
+  //---------------------------------------------------------------------
+  // byteArrayOutputStream
+  //---------------------------------------------------------------------
+
+  var byteArrayOutputStream = function() {
+
+    var _bytes = [];
+
+    var _this = {};
+
+    _this.writeByte = function(b) {
+      _bytes.push(b & 0xff);
+    };
+
+    _this.writeShort = function(i) {
+      _this.writeByte(i);
+      _this.writeByte(i >>> 8);
+    };
+
+    _this.writeBytes = function(b, off, len) {
+      off = off || 0;
+      len = len || b.length;
+      for (var i = 0; i < len; i += 1) {
+        _this.writeByte(b[i + off]);
+      }
+    };
+
+    _this.writeString = function(s) {
+      for (var i = 0; i < s.length; i += 1) {
+        _this.writeByte(s.charCodeAt(i) );
+      }
+    };
+
+    _this.toByteArray = function() {
+      return _bytes;
+    };
+
+    _this.toString = function() {
+      var s = '';
+      s += '[';
+      for (var i = 0; i < _bytes.length; i += 1) {
+        if (i > 0) {
+          s += ',';
+        }
+        s += _bytes[i];
+      }
+      s += ']';
+      return s;
+    };
+
+    return _this;
+  };
+
+  //---------------------------------------------------------------------
+  // base64EncodeOutputStream
+  //---------------------------------------------------------------------
+
+  var base64EncodeOutputStream = function() {
+
+    var _buffer = 0;
+    var _buflen = 0;
+    var _length = 0;
+    var _base64 = '';
+
+    var _this = {};
+
+    var writeEncoded = function(b) {
+      _base64 += String.fromCharCode(encode(b & 0x3f) );
+    };
+
+    var encode = function(n) {
+      if (n < 0) {
+        // error.
+      } else if (n < 26) {
+        return 0x41 + n;
+      } else if (n < 52) {
+        return 0x61 + (n - 26);
+      } else if (n < 62) {
+        return 0x30 + (n - 52);
+      } else if (n == 62) {
+        return 0x2b;
+      } else if (n == 63) {
+        return 0x2f;
+      }
+      throw 'n:' + n;
+    };
+
+    _this.writeByte = function(n) {
+
+      _buffer = (_buffer << 8) | (n & 0xff);
+      _buflen += 8;
+      _length += 1;
+
+      while (_buflen >= 6) {
+        writeEncoded(_buffer >>> (_buflen - 6) );
+        _buflen -= 6;
+      }
+    };
+
+    _this.flush = function() {
+
+      if (_buflen > 0) {
+        writeEncoded(_buffer << (6 - _buflen) );
+        _buffer = 0;
+        _buflen = 0;
+      }
+
+      if (_length % 3 != 0) {
+        // padding
+        var padlen = 3 - _length % 3;
+        for (var i = 0; i < padlen; i += 1) {
+          _base64 += '=';
+        }
+      }
+    };
+
+    _this.toString = function() {
+      return _base64;
+    };
+
+    return _this;
+  };
+
+  //---------------------------------------------------------------------
+  // base64DecodeInputStream
+  //---------------------------------------------------------------------
+
+  var base64DecodeInputStream = function(str) {
+
+    var _str = str;
+    var _pos = 0;
+    var _buffer = 0;
+    var _buflen = 0;
+
+    var _this = {};
+
+    _this.read = function() {
+
+      while (_buflen < 8) {
+
+        if (_pos >= _str.length) {
+          if (_buflen == 0) {
+            return -1;
+          }
+          throw 'unexpected end of file./' + _buflen;
+        }
+
+        var c = _str.charAt(_pos);
+        _pos += 1;
+
+        if (c == '=') {
+          _buflen = 0;
+          return -1;
+        } else if (c.match(/^\s$/) ) {
+          // ignore if whitespace.
+          continue;
+        }
+
+        _buffer = (_buffer << 6) | decode(c.charCodeAt(0) );
+        _buflen += 6;
+      }
+
+      var n = (_buffer >>> (_buflen - 8) ) & 0xff;
+      _buflen -= 8;
+      return n;
+    };
+
+    var decode = function(c) {
+      if (0x41 <= c && c <= 0x5a) {
+        return c - 0x41;
+      } else if (0x61 <= c && c <= 0x7a) {
+        return c - 0x61 + 26;
+      } else if (0x30 <= c && c <= 0x39) {
+        return c - 0x30 + 52;
+      } else if (c == 0x2b) {
+        return 62;
+      } else if (c == 0x2f) {
+        return 63;
+      } else {
+        throw 'c:' + c;
+      }
+    };
+
+    return _this;
+  };
+
+  //---------------------------------------------------------------------
+  // gifImage (B/W)
+  //---------------------------------------------------------------------
+
+  var gifImage = function(width, height) {
+
+    var _width = width;
+    var _height = height;
+    var _data = new Array(width * height);
+
+    var _this = {};
+
+    _this.setPixel = function(x, y, pixel) {
+      _data[y * _width + x] = pixel;
+    };
+
+    _this.write = function(out) {
+
+      //---------------------------------
+      // GIF Signature
+
+      out.writeString('GIF87a');
+
+      //---------------------------------
+      // Screen Descriptor
+
+      out.writeShort(_width);
+      out.writeShort(_height);
+
+      out.writeByte(0x80); // 2bit
+      out.writeByte(0);
+      out.writeByte(0);
+
+      //---------------------------------
+      // Global Color Map
+
+      // black
+      out.writeByte(0x00);
+      out.writeByte(0x00);
+      out.writeByte(0x00);
+
+      // white
+      out.writeByte(0xff);
+      out.writeByte(0xff);
+      out.writeByte(0xff);
+
+      //---------------------------------
+      // Image Descriptor
+
+      out.writeString(',');
+      out.writeShort(0);
+      out.writeShort(0);
+      out.writeShort(_width);
+      out.writeShort(_height);
+      out.writeByte(0);
+
+      //---------------------------------
+      // Local Color Map
+
+      //---------------------------------
+      // Raster Data
+
+      var lzwMinCodeSize = 2;
+      var raster = getLZWRaster(lzwMinCodeSize);
+
+      out.writeByte(lzwMinCodeSize);
+
+      var offset = 0;
+
+      while (raster.length - offset > 255) {
+        out.writeByte(255);
+        out.writeBytes(raster, offset, 255);
+        offset += 255;
+      }
+
+      out.writeByte(raster.length - offset);
+      out.writeBytes(raster, offset, raster.length - offset);
+      out.writeByte(0x00);
+
+      //---------------------------------
+      // GIF Terminator
+      out.writeString(';');
+    };
+
+    var bitOutputStream = function(out) {
+
+      var _out = out;
+      var _bitLength = 0;
+      var _bitBuffer = 0;
+
+      var _this = {};
+
+      _this.write = function(data, length) {
+
+        if ( (data >>> length) != 0) {
+          throw 'length over';
+        }
+
+        while (_bitLength + length >= 8) {
+          _out.writeByte(0xff & ( (data << _bitLength) | _bitBuffer) );
+          length -= (8 - _bitLength);
+          data >>>= (8 - _bitLength);
+          _bitBuffer = 0;
+          _bitLength = 0;
+        }
+
+        _bitBuffer = (data << _bitLength) | _bitBuffer;
+        _bitLength = _bitLength + length;
+      };
+
+      _this.flush = function() {
+        if (_bitLength > 0) {
+          _out.writeByte(_bitBuffer);
+        }
+      };
+
+      return _this;
+    };
+
+    var getLZWRaster = function(lzwMinCodeSize) {
+
+      var clearCode = 1 << lzwMinCodeSize;
+      var endCode = (1 << lzwMinCodeSize) + 1;
+      var bitLength = lzwMinCodeSize + 1;
+
+      // Setup LZWTable
+      var table = lzwTable();
+
+      for (var i = 0; i < clearCode; i += 1) {
+        table.add(String.fromCharCode(i) );
+      }
+      table.add(String.fromCharCode(clearCode) );
+      table.add(String.fromCharCode(endCode) );
+
+      var byteOut = byteArrayOutputStream();
+      var bitOut = bitOutputStream(byteOut);
+
+      // clear code
+      bitOut.write(clearCode, bitLength);
+
+      var dataIndex = 0;
+
+      var s = String.fromCharCode(_data[dataIndex]);
+      dataIndex += 1;
+
+      while (dataIndex < _data.length) {
+
+        var c = String.fromCharCode(_data[dataIndex]);
+        dataIndex += 1;
+
+        if (table.contains(s + c) ) {
+
+          s = s + c;
+
+        } else {
+
+          bitOut.write(table.indexOf(s), bitLength);
+
+          if (table.size() < 0xfff) {
+
+            if (table.size() == (1 << bitLength) ) {
+              bitLength += 1;
+            }
+
+            table.add(s + c);
+          }
+
+          s = c;
+        }
+      }
+
+      bitOut.write(table.indexOf(s), bitLength);
+
+      // end code
+      bitOut.write(endCode, bitLength);
+
+      bitOut.flush();
+
+      return byteOut.toByteArray();
+    };
+
+    var lzwTable = function() {
+
+      var _map = {};
+      var _size = 0;
+
+      var _this = {};
+
+      _this.add = function(key) {
+        if (_this.contains(key) ) {
+          throw 'dup key:' + key;
+        }
+        _map[key] = _size;
+        _size += 1;
+      };
+
+      _this.size = function() {
+        return _size;
+      };
+
+      _this.indexOf = function(key) {
+        return _map[key];
+      };
+
+      _this.contains = function(key) {
+        return typeof _map[key] != 'undefined';
+      };
+
+      return _this;
+    };
+
+    return _this;
+  };
+
+  var createDataURL = function(width, height, getPixel) {
+    var gif = gifImage(width, height);
+    for (var y = 0; y < height; y += 1) {
+      for (var x = 0; x < width; x += 1) {
+        gif.setPixel(x, y, getPixel(x, y) );
+      }
+    }
+
+    var b = byteArrayOutputStream();
+    gif.write(b);
+
+    var base64 = base64EncodeOutputStream();
+    var bytes = b.toByteArray();
+    for (var i = 0; i < bytes.length; i += 1) {
+      base64.writeByte(bytes[i]);
+    }
+    base64.flush();
+
+    return 'data:image/gif;base64,' + base64;
+  };
+
+  //---------------------------------------------------------------------
+  // returns qrcode function.
+
+  return qrcode;
+}();
+
+// multibyte support
+!function() {
+
+  qrcode.stringToBytesFuncs['UTF-8'] = function(s) {
+    // http://stackoverflow.com/questions/18729405/how-to-convert-utf8-string-to-byte-array
+    function toUTF8Array(str) {
+      var utf8 = [];
+      for (var i=0; i < str.length; i++) {
+        var charcode = str.charCodeAt(i);
+        if (charcode < 0x80) utf8.push(charcode);
+        else if (charcode < 0x800) {
+          utf8.push(0xc0 | (charcode >> 6),
+              0x80 | (charcode & 0x3f));
+        }
+        else if (charcode < 0xd800 || charcode >= 0xe000) {
+          utf8.push(0xe0 | (charcode >> 12),
+              0x80 | ((charcode>>6) & 0x3f),
+              0x80 | (charcode & 0x3f));
+        }
+        // surrogate pair
+        else {
+          i++;
+          // UTF-16 encodes 0x10000-0x10FFFF by
+          // subtracting 0x10000 and splitting the
+          // 20 bits of 0x0-0xFFFFF into two halves
+          charcode = 0x10000 + (((charcode & 0x3ff)<<10)
+            | (str.charCodeAt(i) & 0x3ff));
+          utf8.push(0xf0 | (charcode >>18),
+              0x80 | ((charcode>>12) & 0x3f),
+              0x80 | ((charcode>>6) & 0x3f),
+              0x80 | (charcode & 0x3f));
+        }
+      }
+      return utf8;
+    }
+    return toUTF8Array(s);
+  };
+
+}();
+
+(function (factory) {
+  if (typeof define === 'function' && define.amd) {
+      define([], factory);
+  } else if (typeof exports === 'object') {
+      module.exports = factory();
+  }
+}(function () {
+    return qrcode;
+}));
+// Verbindung zwischen Anzeige und Kamera-Handys, ohne eigenen Server.
+// Die Geräte treffen sich über öffentliche MQTT-Vermittler. Der Schlüssel steckt nur im QR-Code (hinter dem #,
+// wird also nie an einen Server geschickt); alles wird damit verschlüsselt, der Vermittler sieht nur Zahlensalat.
+// Beide Vermittler laufen gleichzeitig: fällt einer aus, kommt die Nachricht über den anderen.
+// Jede Nachricht enthält den ganzen Stand, deshalb darf auch mal eine verloren gehen.
+function DartNet(key, me, onMessage, onChange) {
+  "use strict";
+  var BROKERS = window.DART_BROKERS || ["wss://broker.emqx.io:8084/mqtt", "wss://broker.hivemq.com:8884/mqtt"];
+  var subtle = window.crypto && window.crypto.subtle, aes = null, topic = "", links = [], last = {}, seq = Date.now(), dead = false, queue = null;
+
+  function bytes(s) { s = unescape(encodeURIComponent(s)); var a = new Uint8Array(s.length); for (var i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return a; }
+  function string(a) { var s = ""; for (var i = 0; i < a.length; i++) s += String.fromCharCode(a[i]); return decodeURIComponent(escape(s)); }
+  function raw(k) { var s = atob(k.replace(/-/g, "+").replace(/_/g, "/")), a = new Uint8Array(s.length); for (var i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return a; }
+
+  // ---------- MQTT 3.1.1, nur das Nötigste (QoS 0) ----------
+  function str(s) { var b = bytes(s); return [b.length >> 8, b.length & 255].concat([].slice.call(b)); }
+  function packet(type, body) {
+    var n = body.length, len = []; do { var d = n % 128; n = Math.floor(n / 128); len.push(n ? d | 128 : d); } while (n);
+    var out = new Uint8Array(1 + len.length + body.length); out[0] = type; out.set(len, 1); out.set(body, 1 + len.length); return out;
+  }
+  function link(url) {
+    var ws = null, buf = new Uint8Array(0), ping = null, wait = 1000, again = null, self = { up: false, send: send, close: close, open: open }, heard = 0;
+    function open() {
+      clearTimeout(again); if (dead || ws) return;
+      try { ws = new WebSocket(url, "mqtt"); } catch (e) { ws = null; return retry(); }
+      var w = ws; w.binaryType = "arraybuffer"; heard = Date.now(); clearInterval(ping);
+      ping = setInterval(function () {
+        if (Date.now() - heard > 25000) return drop(w); // nichts mehr gehört: neu verbinden
+        if (self.up) try { w.send(new Uint8Array([0xc0, 0])); } catch (e) {}
+      }, 10000);
+      w.onopen = function () { w.send(packet(0x10, str("MQTT").concat([4, 2, 0, 30], str("d" + Math.random().toString(36).slice(2, 14))))); };
+      w.onmessage = function (e) { if (w === ws) { heard = Date.now(); feed(new Uint8Array(e.data)); } };
+      w.onclose = w.onerror = function () { drop(w); };
+    }
+    function drop(w) { if (w !== ws) return; ws = null; clearInterval(ping); buf = new Uint8Array(0); var was = self.up; self.up = false; try { w.close(); } catch (e) {} if (was) onChange(); retry(); }
+    function retry() { if (dead) return; clearTimeout(again); again = setTimeout(open, wait); wait = Math.min(15000, wait * 2); }
+    function close() { clearTimeout(again); clearInterval(ping); var w = ws; ws = null; self.up = false; if (w) try { w.close(); } catch (e) {} }
+    function send(data) { if (self.up && ws) try { ws.send(data); } catch (e) {} }
+    // Pakete können zerteilt oder zusammengeklebt ankommen
+    function feed(a) {
+      var b = new Uint8Array(buf.length + a.length), at, n, f, i; b.set(buf); b.set(a, buf.length); buf = b;
+      for (;;) {
+        n = 0; f = 1; i = 1;
+        do { if (i >= buf.length) return; n += (buf[i] & 127) * f; f *= 128; } while (buf[i++] & 128 && i < 5);
+        if (buf.length < i + n) return;
+        at = buf.subarray(i, i + n); handle(buf[0], at); buf = buf.slice(i + n);
+      }
+    }
+    function handle(type, b) {
+      if (type >> 4 === 2) { if (b[1] !== 0) return ws && drop(ws); ws.send(packet(0x82, [0, 1].concat(str(topic), [0]))); }
+      else if (type >> 4 === 9) { self.up = true; wait = 1000; onChange(); }
+      else if (type >> 4 === 3) { var t = (b[0] << 8) + b[1] + 2 + (type & 6 ? 2 : 0); receive(b.slice(t)); }
+    }
+    return self;
+  }
+
+  // ---------- Verschlüsselte Nachrichten ----------
+  function receive(b) {
+    if (b.length < 29 || b.length > 60000) return;
+    subtle.decrypt({ name: "AES-GCM", iv: b.slice(0, 12) }, aes, b.slice(12)).then(function (p) {
+      if (dead) return;
+      var m = JSON.parse(string(new Uint8Array(p)));
+      if (m.id === me || (last[m.id] || 0) >= m.seq) return; // eigene, doppelte und veraltete
+      last[m.id] = m.seq; onMessage(m);
+    })["catch"](function () {});
+  }
+  function send(m) {
+    if (!aes) { queue = m; return; }
+    m.id = me; m.seq = ++seq;
+    var iv = window.crypto.getRandomValues(new Uint8Array(12));
+    subtle.encrypt({ name: "AES-GCM", iv: iv }, aes, bytes(JSON.stringify(m))).then(function (c) {
+      var t = str(topic), p = new Uint8Array(t.length + 12 + c.byteLength); p.set(t); p.set(iv, t.length); p.set(new Uint8Array(c), t.length + 12);
+      p = packet(0x30, p); links.forEach(function (l) { l.send(p); });
+    });
+  }
+  subtle.digest("SHA-256", raw(key)).then(function (h) {
+    h = new Uint8Array(h); topic = "dartabend/"; for (var i = 0; i < 16; i++) topic += (h[i] < 16 ? "0" : "") + h[i].toString(16);
+    return subtle.importKey("raw", raw(key), { name: "AES-GCM" }, false, ["encrypt", "decrypt"]);
+  }).then(function (k) {
+    if (dead) return; aes = k; links = BROKERS.map(link); links.forEach(function (l) { l.open(); }); if (queue) send(queue); queue = null;
+  });
+  return {
+    send: send, up: function () { return links.some(function (l) { return l.up; }); },
+    close: function () { dead = true; links.forEach(function (l) { l.close(); }); }
+  };
+}
+DartNet.supported = function () { return !!(window.WebSocket && window.Uint8Array && window.crypto && window.crypto.subtle && window.Promise); };
+DartNet.newKey = function () {
+  var a = window.crypto.getRandomValues(new Uint8Array(16)), s = ""; for (var i = 0; i < 16; i++) s += String.fromCharCode(a[i]);
+  return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=/g, "");
+};
+
+// ---------- Anzeige: Meldungen von ein oder zwei Kameras zu einer Aufnahme zusammenführen ----------
+// api: { state(), show(liste), commit(), announce(), ready(), changed() }
+function DartHub(api) {
+  "use strict";
+  var LOST = 7000, cams = [], visit = Math.floor(Date.now() / 1000), announced = false, doneAt = 0, endAt = 0, greeted = false, shown = "", timer = setInterval(step, 300);
+
+  function active() { var t = Date.now(); return cams.filter(function (c) { return t - c.at < LOST; }).slice(0, 2); }
+  function of(c) { return c.cur.v === visit ? c.cur.d : c.old && c.old.v === visit ? c.old.d : []; }
+  function receive(m) {
+    var c = cams.filter(function (x) { return x.id === m.id; })[0], t = Date.now();
+    if (!c) { cams = cams.filter(function (x) { return t - x.at < LOST; }); if (cams.length > 3) return; c = { id: m.id, cur: { v: 0, d: [] } }; cams.push(c); }
+    function timed(e) { if (e) e.d.forEach(function (d) { d.at = t - d.age; }); return e; }
+    c.at = t; c.run = m.run; c.ready = m.ready; c.msg = m.msg; c.warn = m.warn; c.cur = timed(m.cur); c.old = timed(m.old);
+    if (m.bye) cams = cams.filter(function (x) { return x !== c; });
+    step(); api.changed();
+  }
+
+  // Zwei Wurflisten in richtiger Reihenfolge zuordnen. Übersieht eine Kamera einen Dart, darf eine Lücke bleiben.
+  function merge(a, b) {
+    var best = null, pair = a.map(function (p) { return b.map(function (q) { var f = DartVision.fuse(p, q); f.at = Math.min(p.at, q.at); return f; }); });
+    function go(i, j, cost, list) {
+      if (best && cost >= best.cost) return;
+      if (i === a.length && j === b.length) { best = { cost: cost, list: list }; return; }
+      if (i < a.length && j < b.length) {
+        var f = pair[i][j], dt = Math.abs(a[i].at - b[j].at);
+        // Gleichzeitig gemeldet ist derselbe Dart, auch wenn die Kameras sich nicht einig sind
+        go(i + 1, j + 1, cost + (dt > 4000 ? 9 : f.k <= 14 ? f.k / 14 : dt < 2500 ? 1.5 : 2.5), list.concat(f));
+      }
+      if (i < a.length) go(i + 1, j, cost + 1, list.concat(a[i]));
+      if (j < b.length) go(i, j + 1, cost + 1, list.concat(b[j]));
+    }
+    go(0, 0, 0, []);
+    var l = best.list.sort(function (x, y) { return x.at - y.at; });
+    // Mehr als drei gibt es nicht: was nur eine Kamera sah und am undeutlichsten war, fällt weg
+    while (l.length > 3) { var w = -1; l.forEach(function (d, i) { if (d.agree === undefined && (w < 0 || d.v < l[w].v)) w = i; }); l.splice(w < 0 ? 3 : w, 1); }
+    return l;
+  }
+  function step() {
+    var st = api.state(), t = Date.now(); if (!st) return;
+    var on = active(), run = on.filter(function (c) { return c.run; }), src = cams.filter(function (c) { return of(c).length; }).slice(0, 2);
+    var list = !src.length ? [] : src.length === 1 ? of(src[0]).slice(0, 3) : merge(of(src[0]), of(src[1]));
+    list = list.map(function (d) {
+      var alone = d.agree === undefined && run.length > 1 && t - d.at > 2500;
+      return { m: +d.m || 1, n: +d.n || 0, u: d.sure && !alone ? 0 : 1, x: Math.round(d.x), y: Math.round(d.y) };
+    });
+    if (st.done) return;
+    var s = JSON.stringify(list); if (s !== shown) { shown = s; api.show(list); st = api.state(); }
+    // Aufnahme voll: kurz auf die zweite Kamera warten, dann ansagen
+    if (st.end && !announced) {
+      if (!endAt) endAt = t;
+      if (t - endAt > 1500 || run.every(function (c) { return of(c).length >= list.length; })) { announced = true; api.announce(); }
+    } else if (!st.end) { endAt = 0; announced = false; }
+    // Gezogen: sofort, wenn alle Kameras es sehen, sonst spätestens nach 3,5 Sekunden
+    var done = cams.filter(function (c) { return c.cur.v > visit && c.old && c.old.v === visit; });
+    if (done.length) {
+      if (!doneAt) doneAt = t;
+      if (t - doneAt > 3500 || run.every(function (c) { return c.cur.v > visit || !of(c).length; })) return st.darts.length ? api.commit(announced) : next();
+    }
+    if (!greeted && run.length && run.every(function (c) { return c.ready && c.cur.v === visit; })) { greeted = true; api.ready(); }
+  }
+  // Neue Aufnahme: die Kameras merken sich danach die leere Scheibe neu
+  function next() { visit++; announced = false; doneAt = endAt = 0; greeted = false; shown = "[]"; api.changed(); }
+  return { receive: receive, next: next, cams: active, visit: function () { return visit; }, finish: function () { api.commit(announced); }, again: function () { announced = false; endAt = 1; }, stop: function () { clearInterval(timer); } };
+}
 // Kamera-Modus: filmt die Scheibe, erkennt neue Darts und meldet sie an den Punktezähler.
 // Liegt außerhalb von #app, weil render() dort alles ersetzt und das Video sonst abbräche.
 // api: { get, add, set, remove, commit, back, state, say, esc, label, share }
+// Mit api.remote filmt das Gerät nur und meldet an die Anzeige; korrigiert und angesagt wird dort.
 function DartCamera(api) {
   "use strict";
   var KEY = "dart-turnier-kamera", MAX = 1280, TICK = 110;
@@ -1070,7 +3611,7 @@ function DartCamera(api) {
   }
   function close() {
     if (!root) return;
-    if (waiting) commit();
+    if (waiting && !api.remote) commit();
     clearInterval(timer); timer = null; clearTimeout(seeker);
     if (stream) stream.getTracks().forEach(function (t) { t.stop(); }); stream = null; light = false;
     if (wake) { try { wake.release(); } catch (e) {} wake = null; }
@@ -1293,7 +3834,7 @@ function DartCamera(api) {
       marks.push(mark(prev, img)); prev = img; return info("Da war etwas, aber ich erkenne keinen Dart. Wenn doch: Feld antippen und eintragen.", true);
     }
     marks.push(mark(prev, img)); prev = img; shot(img);
-    sure.forEach(function (d) { if (waiting) return; dots[api.state().darts.length] = d; api.add({ m: d.m, n: d.n, u: d.sure ? 0 : 1 }); check(); });
+    sure.forEach(function (d) { if (waiting) return; dots[api.state().darts.length] = d; api.add({ m: d.m, n: d.n, u: d.sure ? 0 : 1 }, d); check(); });
     paint();
   }
   var HOLD = 2200, MINV = 16, WAIT = "Gleich bereit …";
@@ -1310,8 +3851,8 @@ function DartCamera(api) {
   // Nach jeder Änderung: ist die Aufnahme zu Ende? Dann sofort ansagen, aber noch korrigierbar lassen
   function check(again) {
     var st = api.state(); if (!st) return;
-    if (st.end) { if (!waiting || again) { waiting = true; api.announce(); } text = st.bust ? "Überworfen. Darts ziehen." : st.won ? "Gecheckt! Darts ziehen." : "Darts ziehen – falsch erkannt? Feld antippen."; warn = st.bust; }
-    else { waiting = false; text = st.darts.length ? "Weiter werfen. Falsch erkannt? Feld antippen." : "Bereit. Wirf!"; warn = false; }
+    if (st.end) { if (!waiting || again) { waiting = true; api.announce(); } text = st.bust ? "Überworfen. Darts ziehen." : st.won ? "Gecheckt! Darts ziehen." : api.remote ? "Darts ziehen." : "Darts ziehen – falsch erkannt? Feld antippen."; warn = st.bust; }
+    else { waiting = false; text = st.darts.length ? api.remote ? "Weiter werfen." : "Weiter werfen. Falsch erkannt? Feld antippen." : "Bereit. Wirf!"; warn = false; }
     draw();
   }
   function commit() { keep(); waiting = false; dots = []; api.commit(); }
@@ -1323,6 +3864,7 @@ function DartCamera(api) {
   // Letzte Runden als Bilder merken, damit man Fehler zum Verbessern weitergeben kann
   function keep() {
     var st = api.state(); if (!st || shots.length < 2) return;
+    var truth = api.truth && api.truth(); if (truth) { fixed = truth.fixed; st = truth; }
     var r = { id: Date.now(), fixed: fixed, box: G.box, H: G.H, w: vw, h: vh, imgs: shots, seen: dots.map(function (d) { return d && { m: d.m, n: d.n, x: d.x, y: d.y, v: d.v }; }), darts: st.darts.map(function (d) { return { m: d.m, n: d.n }; }) };
     rounds.push(r); fixed = false; store(function (o) { o.put(JSON.stringify(r), r.id); trim(); });
   }
@@ -1363,7 +3905,7 @@ function DartCamera(api) {
     if (a === "turn") return turn();
     if (a === "light") return setLight(!light);
     if (a === "run") return run();
-    if (a === "calib") { if (waiting) commit(); auto = false; return calibrate(); }
+    if (a === "calib") { if (waiting && !api.remote) commit(); auto = false; return calibrate(); }
     if (a === "share") return share();
     if (a === "voice") { api.voice(); return draw(); }
     if (a === "slot") { pick = +t.getAttribute("data-i"); pickM = st.darts[pick] ? st.darts[pick].m : 1; return draw(); }
@@ -1377,9 +3919,19 @@ function DartCamera(api) {
     if (a === "next") {
       // Von Hand weiter: was jetzt steckt, gilt nach dem Ziehen wieder als leer
       var was = waiting; commit(); if (!was) api.saySum();
-      empty = prev = null; marks = []; stack = []; calm = 0; shots = []; text = "Erst ziehen, dann merke ich mir die leere Scheibe …"; warn = false; paint(); return draw();
+      return again();
     }
     if (a === "back") { waiting = false; dots = []; fixed = false; api.back(); empty = prev = null; marks = []; stack = []; calm = 0; shots = []; text = "Zurückgenommen. Scheibe leer lassen …"; warn = false; paint(); return draw(); }
+  }
+  function again() {
+    empty = prev = null; marks = []; stack = []; calm = 0; shots = []; dots = []; waiting = false; pick = -1;
+    text = "Erst ziehen, dann merke ich mir die leere Scheibe …"; warn = false; paint(); draw();
+  }
+  // Die Anzeige hat weitergeschaltet (true: neue Aufnahme) oder weiß, dass die Aufnahme zu Ende ist
+  function sync(next) {
+    if (!root) return; if (mode !== "run") return draw();
+    if (next) { if (api.state().darts.length) keep(); holdUntil = Date.now() + HOLD; return again(); }
+    var st = api.state(); if (st && st.end && !waiting && !st.done) check(); else draw();
   }
   function btn(a, label, cls, extra) { return '<button class="' + (cls || "btn") + '" data-a="' + a + '"' + (extra || "") + ">" + label + "</button>"; }
   function draw() {
@@ -1388,9 +3940,10 @@ function DartCamera(api) {
     if (!st) return close();
     h = [0, 1].map(function (j) { var on = !st.done && st.turn === j; return '<div class="cam-pl' + (on ? " on" : "") + '"><span>' + api.esc(st.names[j]) + " · " + st.legs[j] + "</span><b>" + (st.rest[j] - (on && !st.bust ? st.sum : 0)) + "</b></div>"; }).join("");
     $("cam-top").innerHTML = h + (api.canSpeak ? btn("voice", api.voiceOn() ? "🔊" : "🔇", "x", ' aria-label="Punkte ansagen" aria-pressed="' + api.voiceOn() + '"') : "") + btn("close", "✕", "x", ' aria-label="Kamera schließen"');
-    var m = '<div class="cam-msg' + (warn ? " warn" : "") + '" aria-live="polite">' + api.esc(st.done && mode === "run" ? st.note || "Spiel vorbei." : text) + "</div>";
-    if (mode === "error") h = m + '<div class="cam-row">' + btn("retry", "Nochmal versuchen") + btn("close", "Von Hand zählen", "btn primary") + "</div>";
+    var off = api.alert && mode === "run" ? api.alert() : "", m = '<div class="cam-msg' + (warn || off ? " warn" : "") + '" aria-live="polite">' + api.esc(off || (st.done && mode === "run" ? st.note || "Spiel vorbei." : text)) + "</div>";
+    if (mode === "error") h = m + '<div class="cam-row">' + btn("retry", "Nochmal versuchen") + btn("close", api.remote ? "Schließen" : "Von Hand zählen", "btn primary") + "</div>";
     else if (mode === "calib") h = m + '<div class="cam-row">' + btn("snap", "Neu suchen") + btn("turn", "Drehen", "btn", G ? "" : " disabled") + (hasLight() ? btn("light", light ? "Licht aus" : "Licht an", "btn", ' aria-pressed="' + light + '"') : "") + btn("run", "Los geht's", "btn primary", G ? "" : " disabled") + "</div>";
+    else if (mode === "run" && st.done && api.remote) h = m;
     else if (mode === "run" && st.done) h = m + '<div class="cam-row">' + btn("back", "Rückgängig") + btn("close", "Weiter", "btn primary") + "</div>";
     else if (mode === "run" && pick >= 0) {
       h = '<div class="cam-mods">' + [[1, "Single"], [2, "Double"], [3, "Triple"]].map(function (x) { return btn("mod", x[1], "", ' data-m="' + x[0] + '" aria-pressed="' + (pickM === x[0]) + '"'); }).join("") + '</div><div class="cam-pad">';
@@ -1398,13 +3951,15 @@ function DartCamera(api) {
       h += btn("num", pickM === 2 ? "Bull" : "25", "", ' data-n="25"' + (pickM === 3 ? " disabled" : "")) + btn("num", "0", "", ' data-n="0"') + btn("del", "Löschen", "wide", st.darts[pick] ? "" : " disabled") + btn("cancel", "Abbruch", "wide") + "</div>";
     } else if (mode === "run") {
       h = m + '<div class="cam-darts">';
-      for (i = 0; i < 3; i++) { var d = st.darts[i]; h += btn("slot", d ? api.label(d) + (d.u ? "<small>unsicher</small>" : "") : "Dart " + (i + 1), "cam-slot" + (d ? " f" : "") + (d && d.u ? " u" : ""), ' data-i="' + i + '" aria-label="Dart ' + (i + 1) + ' ändern"'); }
-      h += '<span class="sum">' + (st.bust ? "Bust" : st.sum) + '</span></div><div class="cam-row">' + btn("back", "Zurück") + btn("calib", "Ausrichten") + (hasLight() ? btn("light", light ? "Licht aus" : "Licht an", "btn", ' aria-pressed="' + light + '"') : "") + btn("next", "Fertig", "btn primary") + "</div>";
+      for (i = 0; i < 3; i++) { var d = st.darts[i]; h += api.remote ? '<span class="cam-slot' + (d ? " f" : "") + '">' + (d ? api.label(d) : "Dart " + (i + 1)) + "</span>" : btn("slot", d ? api.label(d) + (d.u ? "<small>unsicher</small>" : "") : "Dart " + (i + 1), "cam-slot" + (d ? " f" : "") + (d && d.u ? " u" : ""), ' data-i="' + i + '" aria-label="Dart ' + (i + 1) + ' ändern"'); }
+      h += '<span class="sum">' + (st.bust ? "Bust" : st.sum) + '</span></div><div class="cam-row">' + (api.remote ? "" : btn("back", "Zurück")) + btn("calib", "Ausrichten") + (hasLight() ? btn("light", light ? "Licht aus" : "Licht an", "btn", ' aria-pressed="' + light + '"') : "") + (api.remote ? btn("close", "Beenden") : btn("next", "Fertig", "btn primary")) + "</div>";
     } else h = m + '<div class="cam-row">' + btn("close", "Abbrechen") + "</div>";
     if (rounds.length && ((mode === "run" && pick < 0) || mode === "calib")) h += '<button class="cam-link" data-a="share">Testbilder an Claude schicken (' + rounds.length + (rounds.length === 1 ? " Runde)" : " Runden)") + "</button>";
     $("cam-bot").innerHTML = h; layout();
   }
-  return { open: open, close: close, draw: draw, isOpen: function () { return !!root; }, debug: function () { return { mode: mode, quality: quality, G: G, text: text, dots: dots, waiting: waiting, empty: !!empty, pts: pts, vw: vw, vh: vh }; } };
+  // Kurzer Stand für die Anzeige auf dem anderen Gerät
+  function status() { return { run: mode === "run", ready: mode === "run" && !!empty && !marks.length && text !== WAIT && !held, msg: text, warn: warn }; }
+  return { open: open, close: close, draw: draw, sync: sync, status: status, isOpen: function () { return !!root; }, debug: function () { return { mode: mode, quality: quality, G: G, text: text, dots: dots, waiting: waiting, empty: !!empty, pts: pts, vw: vw, vh: vh }; } };
 }
 (function () {
   var SRC = document.currentScript ? document.currentScript.textContent : "";
@@ -1468,6 +4023,10 @@ function DartCamera(api) {
 
   // Rolle: "org" darf eintragen (Besitzer oder eigenständige Datei), "view" sieht nur zu.
   var role = window.claude && window.claude.use ? "pending" : "org", art = null;
+  // Über den QR-Code der Anzeige geöffnet: dieses Handy ist nur Kamera und fasst den eigenen Spielstand nicht an
+  var camKey = (location.hash.match(/^#kamera=([\w-]{22})$/) || [])[1];
+  if (camKey) role = "cam";
+  window.addEventListener("hashchange", function () { if (/^#kamera=/.test(location.hash)) location.reload(); });
   var pubTimer = null, pubState = "";
   if (role === "pending") {
     Promise.all([window.claude.use("artifact"), window.claude.use("user")]).then(function (r) {
@@ -1483,7 +4042,7 @@ function DartCamera(api) {
   function shouldShare() { return S.phase === "run" || (embedded && embedded.phase === "run"); }
 
   function save() {
-    if (role === "view") return;
+    if (role === "view" || role === "cam") return;
     var h = hashOf(S);
     if (h !== curHash) { curHash = h; S.updated = Date.now(); }
     try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {}
@@ -2129,7 +4688,7 @@ function DartCamera(api) {
     var m = compute().all.filter(function (x) { return x.id === id; })[0];
     if (!m || !m.ready) return;
     if (!S.live || S.live.id !== id || S.live.a !== m.a || S.live.b !== m.b || !S.live.darts || !S.live.names) S.live = newLive(m);
-    S.live.open = true; S.liveId = id; note = null;
+    S.live.open = true; S.liveId = id; note = null; bump();
     save(); render();
   }
   function newSingle(starter) {
@@ -2137,7 +4696,7 @@ function DartCamera(api) {
     var names = [0, 1].map(function (i) { return (c.names[i] || "").trim() || "Spieler " + (i + 1); });
     if (starter == null) starter = c.starter === "rnd" ? Math.floor(Math.random() * 2) : +c.starter;
     S.slive = freshLive({ kind: "single", mode: mode, firstTo: c.firstTo, names: names }, starter);
-    note = { t: names[starter] + " wirft an. Game on!", ok: true };
+    note = { t: names[starter] + " wirft an. Game on!", ok: true }; bump();
     save(); render();
   }
   function writeResult(L) {
@@ -2155,33 +4714,47 @@ function DartCamera(api) {
   // Je besser die Aufnahme, desto mehr geht der Ansager mit: [ab Punkten, Tonhöhe, Tempo, Lautstärke].
   // Ganz oben wird langsamer gesprochen, so wie echte Caller die 180 langziehen.
   var CALLER = [[180, 1.7, .7, 1], [140, 1.5, .85, 1], [100, 1.3, 1, 1], [60, 1.12, 1.05, .9], [0, 1, 1, .75]];
-  // Eigener Ansager: fertige Aufnahmen aus stimme.bin (Männerstimme, je nach Punkten ruhig bis schreiend).
-  // Aufbau: 4 Byte Länge, dann JSON {name: [Anfang, Länge, Sekunden]}, dann die MP3s. Fehlt die Datei, spricht das Gerät selbst.
-  var AC = window.AudioContext || window.webkitAudioContext, actx = null, clips = null, loading = false, playing = [], turnNo = 0, late = null, retryAt = 0;
+  // Fertige Aufnahmen je Ansager, nach Punkten ruhig bis schreiend, dazu Sprüche für schlechte Würfe.
+  // Aufbau der Datei: 4 Byte Länge, dann JSON {name: [Anfang, Länge, Sekunden]}, dann die MP3s. Fehlt sie, spricht das Gerät selbst.
+  var VOICES = [["lewis", "Lewis", "Englisch, tief"], ["george", "George", "Englisch, heller"], ["bruno", "Bruno", "Deutsch, tief"], ["karl", "Karl", "Deutsch, brummig"], ["", "Thorsten", "Deutsch, die bisherige Stimme"]];
+  var WHO_KEY = "dart-turnier-stimme", FUN_KEY = "dart-turnier-sprueche", who = "lewis", fun = true, voicePanel = false, lastJoke = "";
+  try { var w0 = localStorage.getItem(WHO_KEY); if (VOICES.some(function (v) { return v[0] === w0; })) who = w0; fun = localStorage.getItem(FUN_KEY) !== "0"; } catch (e) {}
+  var AC = window.AudioContext || window.webkitAudioContext, actx = null, clips = null, loading = null, playing = [], turnNo = 0, late = null, retryAt = 0;
   var canTalk = canSpeak || !!AC;
-  function noClips() { loading = false; retryAt = Date.now() + 60000; if (late) speak(late.text, late.pts); late = null; }
+  function noClips() { loading = null; retryAt = Date.now() + 60000; if (late) speak(late.text, late.pts); late = null; }
   function wakeAudio() {
-    if (!voice || !AC) return;
+    if (!voice || !AC || role === "cam") return;
     try {
       if (navigator.audioSession) navigator.audioSession.type = "playback"; // iPhone: auch bei Stummschalter hörbar
       actx = actx || new AC(); if (actx.state !== "running" && actx.resume) actx.resume();
     } catch (e) {}
     if (clips || loading || !window.Uint8Array || Date.now() < retryAt) return;
-    loading = true;
     try {
-      var x = new XMLHttpRequest(); x.open("GET", "stimme.bin"); x.responseType = "arraybuffer";
+      var x = loading = new XMLHttpRequest(); x.open("GET", "stimme" + (who ? "-" + who : "") + ".bin"); x.responseType = "arraybuffer";
       x.onload = function () {
-        loading = false;
+        if (x !== loading) return; loading = null; // inzwischen anderen Ansager gewählt
         try {
           var b = x.response, n = new DataView(b).getUint32(0), t = String.fromCharCode.apply(null, new Uint8Array(b, 4, 20)); if (t.charAt(0) !== "{") return noClips();
           var u = new Uint8Array(b, 4, n), j = ""; for (var i = 0; i < n; i++) j += String.fromCharCode(u[i]);
           clips = { data: b, at: 4 + n, idx: JSON.parse(j) };
-          if (late && Date.now() - late.t < 4000) playClips(late.k); late = null;
+          if (late && Date.now() - late.t < late.max) playClips(late.k); late = null;
         } catch (e) { noClips(); }
       };
-      x.onerror = noClips; x.send();
+      x.onerror = function () { if (x === loading) noClips(); }; x.send();
     } catch (e) { noClips(); }
   }
+  function pickVoice(id) {
+    who = id; voice = true; clips = loading = late = null; retryAt = 0;
+    try { localStorage.setItem(WHO_KEY, id); localStorage.setItem(VOICE_KEY, "1"); } catch (e) {}
+    wakeAudio(); say("Sechsundzwanzig. Einhundertachtzig!", 0, ["26", "180"]); if (late) late.max = 15000;
+  }
+  // Ein Spruch dazu, aber nicht jedes Mal und nie zweimal derselbe hintereinander
+  function joke(pool, chance) {
+    if (!fun || !clips || Math.random() >= chance) return [];
+    var l = Object.keys(clips.idx).filter(function (k) { return pool.test(k) && (k !== lastJoke || pool === K26); });
+    return l.length ? [lastJoke = l[Math.floor(Math.random() * l.length)]] : [];
+  }
+  var K26 = /^k26$/;
   function playClips(keys) {
     if (!clips || !actx || !keys || !keys.every(function (k) { return clips.idx[k]; })) return false;
     var my = ++turnNo, buf = [], left = keys.length;
@@ -2191,7 +4764,7 @@ function DartCamera(api) {
       var c = clips.idx[k]; actx.decodeAudioData(clips.data.slice(clips.at + c[0], clips.at + c[0] + c[1]), function (d) {
         buf[i] = d; if (--left || my !== turnNo) return;
         var t = actx.currentTime + .03;
-        buf.forEach(function (d, i) { var q = actx.createBufferSource(); q.buffer = d; q.connect(actx.destination); q.start(t); t += clips.idx[keys[i]][2]; /* gesprochene Länge ohne Nachhall */ playing.push(q); });
+        buf.forEach(function (d, i) { var q = actx.createBufferSource(); q.buffer = d; q.connect(actx.destination); q.start(t); t += clips.idx[keys[i]][2] + (/^[jkb]\d/.test(keys[i + 1]) ? .25 : 0); /* gesprochene Länge ohne Nachhall */ playing.push(q); });
       }, function () {});
     });
     return true;
@@ -2202,17 +4775,18 @@ function DartCamera(api) {
   }
   function say(text, pts, keys) {
     if (!voice || playClips(keys)) return;
-    if (loading && keys) { late = { k: keys, t: Date.now(), text: text, pts: pts }; return; }
+    if (loading && keys) { late = { k: keys, t: Date.now(), text: text, pts: pts, max: 4000 }; return; }
     speak(text, pts);
   }
   // Ersatz ohne Internet: die Stimme des Geräts
   function speak(text, pts) {
     if (!canSpeak) return;
-    var c = CALLER.filter(function (x) { return (pts || 0) >= x[0]; })[0];
+    var c = CALLER.filter(function (x) { return (pts || 0) >= x[0]; })[0], en = who === "george" || who === "lewis";
+    if (en) text = String(text).replace(/^Überworfen$/, "Bust").replace(/^Bereit$/, "Ready").replace(/^Ansage an$/, "Caller on").replace(/Spiel gewonnen, .*/, "Game shot, and the match").replace(/Leg für .*/, "Game shot, and the leg").replace(/^Sechs.*!$/, "26. 180!");
     try {
       window.speechSynthesis.cancel();
-      var u = new SpeechSynthesisUtterance(text + (c[0] >= 100 ? "!" : "")); u.lang = "de-DE";
-      var man = manVoice(); if (man) u.voice = man;
+      var u = new SpeechSynthesisUtterance(text + (c[0] >= 100 ? "!" : "")); u.lang = en ? "en-GB" : "de-DE";
+      var man = !en && manVoice(); if (man) u.voice = man;
       u.pitch = c[1]; u.rate = c[2]; u.volume = c[3];
       window.speechSynthesis.speak(u);
     } catch (e) {}
@@ -2245,7 +4819,7 @@ function DartCamera(api) {
   // Leg- und Spielgewinn wird immer gefeiert, Überworfen immer nüchtern gesagt
   function sayVisit(L, bust) {
     var sum = visitSum(L), won = !bust && L.rest[L.turn] === sum;
-    say(visitText(L, bust), bust ? 0 : won ? Math.max(sum, 140) : sum, bust ? ["bust"] : won ? [sum, L.legs[L.turn] + 1 >= L.firstTo ? "win" : "leg"] : [sum]);
+    say(visitText(L, bust), bust ? 0 : won ? Math.max(sum, 140) : sum, bust ? ["bust"].concat(joke(/^b\d/, .5)) : won ? [sum, L.legs[L.turn] + 1 >= L.firstTo ? "win" : "leg"] : [sum].concat(sum === 26 ? joke(K26, .7) : sum < 26 && L.darts.length === 3 ? joke(/^j\d/, sum < 10 ? .8 : .5) : []));
   }
   function endVisit(bust, quiet) {
     var L = cur(), t = L.turn, sum = visitSum(L), who = L.names[t];
@@ -2291,7 +4865,7 @@ function DartCamera(api) {
       } else L.turn = 1 - t;
     }
     L.darts = []; L.mod = 1;
-    keepStats(L);
+    keepStats(L); bump();
     save(); render();
   }
   // Wurfstatistik pro Turnierspiel, damit sie über alle Spiele zusammengezählt werden kann
@@ -2304,20 +4878,21 @@ function DartCamera(api) {
   function back() {
     var L = cur(); if (!L) return;
     if (L.darts.length) {
-      L.darts.pop();
+      L.darts.pop(); byHand = true;
       if (!L.darts.length) L.hist.pop();
       note = null; save(); return render();
     }
     if (!L.hist.length) return;
     var h = L.hist, prev = h.pop(); prev.hist = h; prev.open = true; prev.darts = prev.darts || [];
-    setCur(prev); writeResult(prev); keepStats(prev); note = { t: "Letzte Aufnahme zurückgenommen.", ok: true };
+    setCur(prev); writeResult(prev); keepStats(prev); note = { t: "Letzte Aufnahme zurückgenommen.", ok: true }; bump();
     save(); render();
   }
 
+  var NET_KEY = "dart-turnier-verbindung", net = null, hub = null, far = null, board = null, boardQR = false, boardPick = -1, boardM = 1, boardN = 0, chips = "", beat = null, awake = null, byHand = false, bySeen = 0;
   // ---------- Kamera-Erkennung ----------
   // Die Kamera schreibt in dieselbe Aufnahme (L.darts) wie die Tasten. Abgeschlossen wird erst,
   // wenn die Darts gezogen sind, damit man falsch Erkanntes vorher korrigieren kann.
-  var lastSum = 0, cam = DartCamera({
+  var lastSum = 0, cam = DartCamera(role === "cam" ? farApi() : {
     esc: esc, label: dLabel, say: say, canSpeak: canTalk,
     voiceOn: function () { return voice; }, voice: toggleVoice,
     state: function () {
@@ -2333,11 +4908,148 @@ function DartCamera(api) {
     back: back, closed: render,
     share: saveFile
   });
-  function toggleVoice() {
-    voice = !voice; try { localStorage.setItem(VOICE_KEY, voice ? "1" : "0"); } catch (err) {}
-    if (voice) { wakeAudio(); say("Ansage an", 0, ["on"]); } else if (canSpeak) window.speechSynthesis.cancel();
+  // ---------- Mehrere Geräte ----------
+  // Senden, sobald sich etwas ändert, und sonst alle 2 Sekunden: so darf eine Nachricht verloren gehen
+  function beacon(make, key) {
+    var last = "", at = 0;
+    return setInterval(function () { if (!net) return; var k = key(), t = Date.now(); if (k !== last || t - at > 2000) { last = k; at = t; net.send(make()); } }, 150);
+  }
+  function keepAwake() { try { if (navigator.wakeLock) navigator.wakeLock.request("screen").then(function (w) { awake = w; })["catch"](function () {}); } catch (e) {} }
+  function brief(L) { var v = verdict(L); return { names: L.names, legs: L.legs, rest: L.rest, turn: L.turn, done: L.done, darts: L.darts.map(function (d) { return { m: d.m, n: d.n }; }), sum: visitSum(L), end: !L.done && v.end, bust: v.bust, won: v.won, note: note && note.t }; }
+
+  // Anzeige: hält den Spielstand, zeigt alles groß und wertet die Meldungen der Kameras aus
+  function openBoard() {
+    if (board) return;
+    var k = null; try { k = localStorage.getItem(NET_KEY); } catch (e) {}
+    if (!/^[\w-]{22}$/.test(k || "")) { k = DartNet.newKey(); try { localStorage.setItem(NET_KEY, k); } catch (e) {} }
+    board = k; boardQR = false; boardPick = -1; byHand = cur().darts.length > 0; bySeen = 0; // schon Getipptes behalten
+    hub = DartHub({
+      state: function () { var L = cur(); return L && L.open ? brief(L) : null; },
+      show: showDarts, announce: function () { var L = cur(); sayVisit(L, verdict(L).bust); },
+      commit: function (said) { endVisit(verdict(cur()).bust, said); },
+      ready: function () { say("Bereit", 0, ["ready"]); note = { t: "Bereit. Wirf!", ok: true }; render(); }, changed: boardCams
+    });
+    net = DartNet(k, "h", function (m) { if (m.t === "c") hub.receive(m); }, boardCams);
+    function msg() { var L = cur(); return { t: "h", v: hub.visit(), s: L && L.open ? brief(L) : null }; }
+    beat = beacon(msg, function () { return JSON.stringify(msg()); }); keepAwake(); render();
+  }
+  function closeBoard() {
+    if (!board) return;
+    clearInterval(beat); hub.stop(); net.close(); hub = net = null; board = null; chips = ""; if (awake) try { awake.release(); } catch (e) {} awake = null;
+  }
+  function bump() { byHand = false; bySeen = 0; boardPick = -1; if (hub) hub.next(); }
+  // Gemeldete Darts übernehmen. Nach einer Korrektur von Hand kommen nur noch neue dazu.
+  function showDarts(list) {
+    var L = cur(); if (!L || L.done) return;
+    var had = L.darts.length, from = byHand ? bySeen : 0;
+    if (!had && list.length > from) snapshot(L);
+    if (!byHand) L.darts = [];
+    for (var i = from; i < list.length && !verdict(L).end; i++) L.darts.push(list[i]);
+    if (had && !L.darts.length) L.hist.pop();
+    bySeen = Math.max(bySeen, list.length); if (L.darts.length) note = null; save(); render();
+  }
+  function camUrl() { return location.href.split("#")[0] + "#kamera=" + board; }
+  function camChips() {
+    var l = hub.cams();
+    return (net.up() ? "" : '<span class="chip bad">Verbinde …</span>') + l.map(function (c, i) {
+      return '<span class="chip' + (c.run && !c.warn ? c.ready ? " ok" : "" : " bad") + '">📷 ' + (i + 1) + " " + (c.run ? c.warn ? esc(c.msg) : c.ready ? "bereit" : "läuft" : "wird ausgerichtet") + "</span>";
+    }).join("");
+  }
+  // Nur die Kamera-Anzeige tauschen: ein ganzer Neuaufbau würde einen Fingertipp mitten drin verschlucken
+  function boardCams() {
+    if (!hub || !net) return;
+    var n = hub.cams().length, h = camChips(); if (n !== boardN) { if (n > boardN) boardQR = false; boardN = n; chips = h; return render(); }
+    if (h !== chips) { chips = h; var el = document.getElementById("bd-cams"); if (el) el.innerHTML = h; }
+  }
+  function renderBoard(L, title, T) {
+    var n = hub.cams().length, sum = visitSum(L), dbl = lDouble(L), h, i;
+    h = '<div class="ov bd" role="dialog" aria-modal="true" aria-label="Anzeige"><div class="bd-in"><div class="bd-head"><div class="eyebrow">' + title + " · " + esc(L.mode) + " · First to " + L.firstTo + '</div><div class="bd-cams" id="bd-cams">' + (chips = camChips()) + "</div>" +
+      '<button class="x snd" id="c-voice" aria-label="Ansager">' + (voice ? "🔊" : "🔇") + '</button><button class="x" id="bd-qr" aria-pressed="' + boardQR + '" aria-label="Kamera verbinden">📷</button><button class="x" id="bd-close" aria-label="Anzeige schließen">✕</button></div>';
+    if (!n || boardQR) {
+      var q = qrcode(0, "M"), u = camUrl(); q.addData(u); q.make();
+      h += '<div class="bd-join"><div class="qrbox">' + q.createSvgTag({ cellSize: 4, margin: 8, scalable: true }) + '</div><div class="bd-how"><h2>Kamera verbinden</h2><ol><li>Scanne den Code mit einem oder zwei Handys.</li><li>Tippe dort auf „Kamera starten“.</li><li>Stell ein Handy links und eins rechts von der Scheibe auf, jeweils schräg (etwa 30–45°).</li></ol><p>Dieses Gerät zeigt alles an und sagt die Punkte an.</p>' +
+        '<button class="btn" id="bd-copy">Link kopieren</button> ' + (n ? '<button class="btn primary" id="bd-go">Fertig</button>' : "") + "</div></div>";
+      return h + "</div></div>" + renderVoice();
+    }
+    h += '<div class="bd-main"><div class="bd-duel">' + [0, 1].map(function (i) {
+      var st = L.stats[i], on = !L.done && L.turn === i, rest = L.rest[i] - (on && !verdict(L).bust ? sum : 0), co = L.done ? null : checkout(rest, on ? 3 - L.darts.length : 3, dbl), dots = "";
+      for (var k = 0; k < L.firstTo; k++) dots += '<i class="' + (k < L.legs[i] ? "f" : "") + '"></i>';
+      return '<div class="bd-pl' + (on ? " on" : "") + '"><div class="bd-who">' + (L.kind === "match" ? av(i ? L.b : L.a) : "") + "<span>" + esc(L.names[i]) + '</span><span class="dots" aria-label="' + L.legs[i] + legWord(L.legs[i]) + '">' + dots + '</span></div><div class="bd-rest">' + rest + '</div><div class="bd-co">' + (co ? co.map(function (d) { return d.m === 1 && d.n !== 25 ? "S" + d.n : dLabel(d); }).join(" ") : "&nbsp;") + '</div><div class="bd-sm">Ø ' + (st.visits ? (st.pts / st.visits).toFixed(1) : "–") + (L.last[i] ? " · " + esc(L.last[i]) : "") + "</div></div>";
+    }).join("") + '</div><div class="bd-map">' + BOARD_SVG.replace("</svg>", L.darts.map(function (d, i) {
+      if (d.x == null) return ""; var x = (d.x / 1.7).toFixed(1), y = (d.y / 1.7).toFixed(1);
+      return '<circle cx="' + x + '" cy="' + y + '" r="6" fill="' + (d.u ? "#ffc83c" : "#5aff96") + '" stroke="#000" stroke-width="1.5"/><text x="' + x + '" y="' + y + '" font-size="9" font-weight="700" text-anchor="middle" dominant-baseline="central" font-family="sans-serif">' + (i + 1) + "</text>";
+    }).join("") + "</svg>") + "</div></div>";
+    if (L.done) {
+      var wi = L.legs[0] > L.legs[1] ? 0 : 1, nx = L.kind === "single" ? null : T.all.filter(function (x) { return x.playable; })[0];
+      h += '<div class="wonbox"><span class="eyebrow">Sieger</span><strong>' + esc(L.names[wi]) + "</strong><span>" + L.legs[wi] + ":" + L.legs[1 - wi] + " gegen " + esc(L.names[1 - wi]) + '</span></div><div class="bd-foot"><button class="btn" id="c-back">Rückgängig</button>' +
+        (L.kind === "single" ? '<button class="btn primary" id="s-rematch">▶ Revanche</button>' : nx ? '<button class="btn primary" data-next="' + nx.id + '">▶ Nächstes Spiel: ' + esc(nameOf(nx.a)) + " – " + esc(nameOf(nx.b)) + "</button>" : "") + '<button class="btn" id="c-done">' + (L.kind === "single" ? "Neues Spiel" : "Zum Turnierplan") + "</button></div>";
+    } else if (boardPick >= 0) {
+      h += '<div class="bd-pad"><div class="mods">' + [[1, "Single"], [2, "Double"], [3, "Triple"]].map(function (x) { return '<button data-bm="' + x[0] + '" aria-pressed="' + (boardM === x[0]) + '">' + x[1] + "</button>"; }).join("") + '</div><div class="pad">' +
+        range(20, 1).map(function (n) { return '<button data-bn="' + n + '">' + (boardM === 3 ? "T" : boardM === 2 ? "D" : "") + n + "</button>"; }).join("") + '<button data-bn="25"' + (boardM === 3 ? " disabled" : "") + ">" + (boardM === 2 ? "Bull" : "25") + '</button><button data-bn="0">0</button><button id="bd-del"' + (L.darts[boardPick] ? "" : " disabled") + '>Löschen</button><button id="bd-no">Abbruch</button></div></div>';
+    } else {
+      var v = verdict(L);
+      h += '<div class="bd-visit">' + [0, 1, 2].map(function (i) { var d = L.darts[i]; return '<button class="bd-slot' + (d ? " f" + (d.u ? " u" : "") : "") + '" data-bs="' + i + '" aria-label="Dart ' + (i + 1) + ' ändern">' + (d ? dLabel(d) + (d.u ? "<small>unsicher</small>" : "") : "Dart " + (i + 1)) + "</button>"; }).join("") + '<span class="bd-sum">' + (v.bust ? "Bust" : sum) + "</span></div>" +
+        '<div class="msg' + (note && note.ok ? " ok" : "") + '" aria-live="polite">' + (v.end ? "Darts ziehen. Falsch erkannt? Feld antippen." : note ? esc(note.t) : "") + '</div><div class="bd-foot"><button class="btn" id="c-back"' + (L.darts.length || L.hist.length ? "" : " disabled") + '>Zurück</button><button class="btn primary" id="bd-ok">Fertig</button></div>';
+    }
+    return h + "</div></div>" + renderVoice();
+  }
+  function boardSet(d) {
+    var L = cur(), i = Math.min(boardPick, L.darts.length); boardPick = -1; byHand = true;
+    if (d) { if (!L.darts.length) snapshot(L); L.darts[i] = d; } else if (i < L.darts.length) { L.darts.splice(i, 1); if (!L.darts.length) L.hist.pop(); }
+    hub.again(); note = null; save(); render();
   }
 
+  // Kamera-Handy: zählt für sich und meldet seine Darts. „v“ ist die Nummer der Aufnahme.
+  function farApi() {
+    var R = far = { v: 0, mine: [], old: null, s: null, last: null, at: 0 };
+    function same() { return R.last && R.last.v === R.v ? R.last.s : null; }
+    function nothing() {}
+    function pack(e, t) { return e && { v: e.v, d: e.d.map(function (d) { return { m: d.m, n: d.n, x: d.x, y: d.y, v: d.v, lead: d.lead, ux: d.ux, uy: d.uy, alt: d.alt, sure: d.sure, age: t - d.at }; }) }; }
+    R.start = function () {
+      cam.open(); if (net) return;
+      function msg(bye) { var s = cam.status(), t = Date.now(); return { t: "c", cur: pack({ v: R.v, d: R.mine }, t), old: pack(R.old, t), run: s.run, ready: s.ready, msg: s.msg, warn: s.warn, bye: bye }; }
+      net = DartNet(camKey, "c" + Math.random().toString(36).slice(2, 10), function (m) {
+        if (m.t !== "h") return;
+        R.at = Date.now(); R.s = m.s;
+        if (m.v > R.v) { cam.sync(true); R.v = m.v; R.mine = []; }
+        if (m.v === R.v) R.last = m;
+        cam.sync(false);
+      }, function () { cam.sync(false); });
+      beat = beacon(msg, function () { var s = cam.status(); return JSON.stringify([R.v, R.mine.length, s]); });
+      R.stop = function () { net.send(msg(true)); clearInterval(beat); var n = net; net = null; setTimeout(function () { n.close(); }, 600); };
+    };
+    return {
+      remote: true, esc: esc, label: dLabel, say: nothing, canSpeak: false, voiceOn: nothing, voice: nothing, set: nothing, remove: nothing, announce: nothing, saySum: nothing, back: nothing, share: saveFile,
+      closed: function () { if (R.stop) R.stop(); render(); },
+      alert: function () { return !net || !net.up() ? "Keine Verbindung. Ist das Handy im Internet?" : Date.now() - R.at > 7000 ? "Warte auf die Anzeige. Ist sie dort noch offen?" : ""; },
+      truth: function () { var s = same(); return s && s.darts.length ? { darts: s.darts, fixed: s.darts.map(dLabel).join() !== R.mine.map(dLabel).join() } : null; },
+      state: function () {
+        var s = R.s, now = same(); if (!s) return { names: ["Anzeige", "wird gesucht"], legs: ["", ""], rest: [0, 0], turn: 0, done: true, darts: R.mine, sum: 0, note: "Warte auf die Anzeige …" };
+        return { names: s.names, legs: s.legs, rest: s.rest, turn: s.turn, done: s.done, darts: R.mine, sum: now ? now.sum : 0, end: !s.done && (R.mine.length > 2 || !!(now && now.end)), bust: !!(now && now.bust), won: !!(now && now.won), note: s.note };
+      },
+      add: function (d, f) { if (R.mine.length > 2) return; f.at = Date.now(); R.mine.push(f); },
+      commit: function () { R.old = { v: R.v, d: R.mine }; R.v++; R.mine = []; }
+    };
+  }
+  function renderCam() {
+    if (!DartNet.supported()) return '<section class="panel"><h1>Kamera</h1><p>Dieser Browser ist zu alt für die Verbindung. Öffne den Link in Safari ab iOS 11 oder in Chrome.</p></section>';
+    return '<section class="panel camstart">' + mini() + '<h1>Dieses Handy ist die Kamera</h1><p>Stell es schräg neben die Scheibe (etwa 30–45°), die ganze Scheibe im Bild, ohne Darts. Die Punkte siehst du auf dem anderen Gerät.</p><button class="btn primary big" id="far-start">Kamera starten</button></section>';
+  }
+  function toggleVoice() {
+    voice = !voice; try { localStorage.setItem(VOICE_KEY, voice ? "1" : "0"); } catch (err) {}
+    if (voice) { wakeAudio(); say("Ansage an", 0, ["on"]); } else hush();
+  }
+  function hush() { turnNo++; playing.forEach(function (p) { try { p.stop(); } catch (e) {} }); if (canSpeak) window.speechSynthesis.cancel(); }
+  function renderVoice() {
+    if (!voicePanel) return "";
+    return '<div class="vp" role="dialog" aria-modal="true" aria-label="Ansager"><div class="vp-in"><div class="sheet-head"><h2>Ansager</h2><button class="x" id="v-close" aria-label="Schließen">✕</button></div>' +
+      '<button class="vp-b" id="v-off" aria-pressed="' + !voice + '"><b>Aus</b><span>keine Ansage</span></button>' +
+      VOICES.map(function (v) { return '<button class="vp-b" data-voice="' + v[0] + '" aria-pressed="' + (voice && who === v[0]) + '"><b>' + v[1] + "</b><span>" + v[2] + "</span></button>"; }).join("") +
+      '<button class="vp-b" id="v-fun" aria-pressed="' + fun + '"><b>Lustige Sprüche ' + (fun ? "an" : "aus") + "</b><span>bei schlechten Würfen</span></button>" +
+      '<p class="hint">Antippen spielt eine Probe.</p></div></div>';
+  }
+
+  var canLink = role === "org" && /^https?:$/.test(location.protocol) && DartNet.supported();
   function renderCounter(T) {
     var L = cur();
     if (!L || !L.open) return "";
@@ -2348,11 +5060,13 @@ function DartCamera(api) {
       if (!m || m.a !== L.a || m.b !== L.b || !L.names) { S.live = null; return ""; }
       title = (m.no ? "Spiel " + m.no + " · " : "") + m.title;
     }
+    if (board) return renderBoard(L, title, T);
     var sum = visitSum(L), dbl = lDouble(L);
     var h = '<div class="ov" role="dialog" aria-modal="true" aria-label="Punktezähler"><div class="sheet">';
     h += '<div class="sheet-head"><div class="eyebrow">' + title + " · " + esc(L.mode) + " · First to " + L.firstTo + "</div>" +
-      (canTalk ? '<button class="x snd" id="c-voice" aria-pressed="' + voice + '" aria-label="Punkte ansagen">' + (voice ? "🔊" : "🔇") + "</button>" : "") +
+      (canTalk ? '<button class="x snd" id="c-voice" aria-pressed="' + voice + '" aria-label="Ansager wählen">' + (voice ? "🔊" : "🔇") + "</button>" : "") +
       (L.done ? "" : '<button class="x" id="c-cam" aria-label="Mit Kamera zählen">📷</button>') +
+      (canLink ? '<button class="x" id="c-board" aria-label="Anzeige mit anderen Handys als Kamera">📺</button>' : "") +
       '<button class="x" id="c-close" aria-label="Zähler schließen">✕</button></div>';
     if (freshMatch(L)) {
       h += '<div class="cmode"><span>Ausgebullt – wer beginnt?</span>' + seg("data-first", [[0, esc(L.names[0])], [1, esc(L.names[1])]], L.turn) + "</div>";
@@ -2397,7 +5111,7 @@ function DartCamera(api) {
         '<button id="c-back" aria-label="Letzten Dart löschen"' + (L.darts.length || L.hist.length ? "" : " disabled") + ">⌫</button>" +
         '<button id="c-ok" class="ok">Fertig</button></div>';
     }
-    return h + "</div></div>";
+    return h + "</div></div>" + renderVoice();
   }
 
   // ---------- Dartscheibe ----------
@@ -2492,12 +5206,13 @@ function DartCamera(api) {
   function render() {
     var html;
     if (role === "pending") html = '<div class="loading">' + mini() + "<span>Lädt …</span></div>";
+    else if (role === "cam") html = renderCam();
     else if (role !== "org") html = S.phase === "run" ? renderRun() : renderSetup();
     else if (S.screen === "single") html = renderSingle();
     else if (S.screen === "tournament") html = S.phase === "run" ? renderRun() : renderSetup();
     else html = renderStart();
     app.innerHTML = updateBar() + html;
-    var L = cur();
+    var L = cur(); if (board && !(L && L.open)) closeBoard();
     var ov = showQR || (role === "org" && L && L.open && (S.screen === "single" || (S.screen === "tournament" && S.phase === "run")));
     document.documentElement.style.overflow = ov ? "hidden" : "";
     if (cam.isOpen()) cam.draw();
@@ -2548,9 +5263,24 @@ function DartCamera(api) {
     if (t.dataset.go) return openCounter(t.dataset.go);
     if (t.dataset.dart) return addDart(+t.dataset.dart);
     if (t.dataset.mod && cur()) { var L = cur(); L.mod = L.mod === +t.dataset.mod ? 1 : +t.dataset.mod; save(); return render(); }
-    if (t.id === "c-voice") {
-      toggleVoice();
-      return render();
+    if (t.id === "c-voice") { voicePanel = true; return render(); }
+    if (t.id === "v-close") { voicePanel = false; return render(); }
+    if (t.id === "v-off") { if (voice) toggleVoice(); return render(); }
+    if (t.id === "v-fun") { fun = !fun; try { localStorage.setItem(FUN_KEY, fun ? "1" : "0"); } catch (err) {} return render(); }
+    if (t.dataset.voice != null) { pickVoice(t.dataset.voice); return render(); }
+    if (t.id === "far-start") return far.start();
+    if (t.id === "c-board") { if (canTalk && !voice) toggleVoice(); return openBoard(); }
+    if (board) {
+      if (t.id === "bd-close") { closeBoard(); return render(); }
+      if (t.id === "bd-qr") { boardQR = !boardQR; return render(); }
+      if (t.id === "bd-go") { boardQR = false; return render(); }
+      if (t.id === "bd-copy") { try { navigator.clipboard.writeText(camUrl()).then(function () { t.textContent = "Kopiert ✓"; }, function () { window.prompt("Link für die Kamera", camUrl()); }); } catch (err) { window.prompt("Link für die Kamera", camUrl()); } return; }
+      if (t.id === "bd-ok") return hub.finish();
+      if (t.dataset.bs) { boardPick = +t.dataset.bs; var bd = cur().darts[boardPick]; boardM = bd ? bd.m : 1; return render(); }
+      if (t.dataset.bm) { boardM = +t.dataset.bm; return render(); }
+      if (t.id === "bd-no") { boardPick = -1; return render(); }
+      if (t.id === "bd-del") return boardSet(null);
+      if (t.dataset.bn) { var bn = +t.dataset.bn; return boardSet({ m: bn === 0 ? 1 : bn === 25 ? Math.min(boardM, 2) : boardM, n: bn }); }
     }
     if (t.dataset.first && cur() && freshMatch(cur())) {
       var FL = cur(); FL.turn = FL.starter = FL.firstStarter = +t.dataset.first; note = null;
@@ -2638,6 +5368,7 @@ function DartCamera(api) {
       if (e.key === "Backspace") { e.preventDefault(); return back(); }
       if (e.key === "Enter") { e.preventDefault(); return endVisit(false); }
     }
+    if (e.key === "Escape" && voicePanel) { voicePanel = false; return render(); }
     if (e.key === "Escape" && showQR) { showQR = false; return render(); }
     if (e.key === "Escape" && L && L.open) { L.open = false; save(); return render(); }
     if (e.key === "Enter" && e.target.dataset && e.target.dataset.i != null) {
@@ -2647,6 +5378,7 @@ function DartCamera(api) {
   });
 
   // Ton darf erst nach einer Berührung starten
+  document.addEventListener("visibilitychange", function () { if (board && !document.hidden) keepAwake(); });
   document.addEventListener("click", wakeAudio, true); document.addEventListener("touchend", wakeAudio, true);
 
   render();

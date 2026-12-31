@@ -1,6 +1,7 @@
 // Kamera-Modus: filmt die Scheibe, erkennt neue Darts und meldet sie an den Punktezähler.
 // Liegt außerhalb von #app, weil render() dort alles ersetzt und das Video sonst abbräche.
 // api: { get, add, set, remove, commit, back, state, say, esc, label, share }
+// Mit api.remote filmt das Gerät nur und meldet an die Anzeige; korrigiert und angesagt wird dort.
 function DartCamera(api) {
   "use strict";
   var KEY = "dart-turnier-kamera", MAX = 1280, TICK = 110;
@@ -57,7 +58,7 @@ function DartCamera(api) {
   }
   function close() {
     if (!root) return;
-    if (waiting) commit();
+    if (waiting && !api.remote) commit();
     clearInterval(timer); timer = null; clearTimeout(seeker);
     if (stream) stream.getTracks().forEach(function (t) { t.stop(); }); stream = null; light = false;
     if (wake) { try { wake.release(); } catch (e) {} wake = null; }
@@ -280,7 +281,7 @@ function DartCamera(api) {
       marks.push(mark(prev, img)); prev = img; return info("Da war etwas, aber ich erkenne keinen Dart. Wenn doch: Feld antippen und eintragen.", true);
     }
     marks.push(mark(prev, img)); prev = img; shot(img);
-    sure.forEach(function (d) { if (waiting) return; dots[api.state().darts.length] = d; api.add({ m: d.m, n: d.n, u: d.sure ? 0 : 1 }); check(); });
+    sure.forEach(function (d) { if (waiting) return; dots[api.state().darts.length] = d; api.add({ m: d.m, n: d.n, u: d.sure ? 0 : 1 }, d); check(); });
     paint();
   }
   var HOLD = 2200, MINV = 16, WAIT = "Gleich bereit …";
@@ -297,8 +298,8 @@ function DartCamera(api) {
   // Nach jeder Änderung: ist die Aufnahme zu Ende? Dann sofort ansagen, aber noch korrigierbar lassen
   function check(again) {
     var st = api.state(); if (!st) return;
-    if (st.end) { if (!waiting || again) { waiting = true; api.announce(); } text = st.bust ? "Überworfen. Darts ziehen." : st.won ? "Gecheckt! Darts ziehen." : "Darts ziehen – falsch erkannt? Feld antippen."; warn = st.bust; }
-    else { waiting = false; text = st.darts.length ? "Weiter werfen. Falsch erkannt? Feld antippen." : "Bereit. Wirf!"; warn = false; }
+    if (st.end) { if (!waiting || again) { waiting = true; api.announce(); } text = st.bust ? "Überworfen. Darts ziehen." : st.won ? "Gecheckt! Darts ziehen." : api.remote ? "Darts ziehen." : "Darts ziehen – falsch erkannt? Feld antippen."; warn = st.bust; }
+    else { waiting = false; text = st.darts.length ? api.remote ? "Weiter werfen." : "Weiter werfen. Falsch erkannt? Feld antippen." : "Bereit. Wirf!"; warn = false; }
     draw();
   }
   function commit() { keep(); waiting = false; dots = []; api.commit(); }
@@ -310,6 +311,7 @@ function DartCamera(api) {
   // Letzte Runden als Bilder merken, damit man Fehler zum Verbessern weitergeben kann
   function keep() {
     var st = api.state(); if (!st || shots.length < 2) return;
+    var truth = api.truth && api.truth(); if (truth) { fixed = truth.fixed; st = truth; }
     var r = { id: Date.now(), fixed: fixed, box: G.box, H: G.H, w: vw, h: vh, imgs: shots, seen: dots.map(function (d) { return d && { m: d.m, n: d.n, x: d.x, y: d.y, v: d.v }; }), darts: st.darts.map(function (d) { return { m: d.m, n: d.n }; }) };
     rounds.push(r); fixed = false; store(function (o) { o.put(JSON.stringify(r), r.id); trim(); });
   }
@@ -350,7 +352,7 @@ function DartCamera(api) {
     if (a === "turn") return turn();
     if (a === "light") return setLight(!light);
     if (a === "run") return run();
-    if (a === "calib") { if (waiting) commit(); auto = false; return calibrate(); }
+    if (a === "calib") { if (waiting && !api.remote) commit(); auto = false; return calibrate(); }
     if (a === "share") return share();
     if (a === "voice") { api.voice(); return draw(); }
     if (a === "slot") { pick = +t.getAttribute("data-i"); pickM = st.darts[pick] ? st.darts[pick].m : 1; return draw(); }
@@ -364,9 +366,19 @@ function DartCamera(api) {
     if (a === "next") {
       // Von Hand weiter: was jetzt steckt, gilt nach dem Ziehen wieder als leer
       var was = waiting; commit(); if (!was) api.saySum();
-      empty = prev = null; marks = []; stack = []; calm = 0; shots = []; text = "Erst ziehen, dann merke ich mir die leere Scheibe …"; warn = false; paint(); return draw();
+      return again();
     }
     if (a === "back") { waiting = false; dots = []; fixed = false; api.back(); empty = prev = null; marks = []; stack = []; calm = 0; shots = []; text = "Zurückgenommen. Scheibe leer lassen …"; warn = false; paint(); return draw(); }
+  }
+  function again() {
+    empty = prev = null; marks = []; stack = []; calm = 0; shots = []; dots = []; waiting = false; pick = -1;
+    text = "Erst ziehen, dann merke ich mir die leere Scheibe …"; warn = false; paint(); draw();
+  }
+  // Die Anzeige hat weitergeschaltet (true: neue Aufnahme) oder weiß, dass die Aufnahme zu Ende ist
+  function sync(next) {
+    if (!root) return; if (mode !== "run") return draw();
+    if (next) { if (api.state().darts.length) keep(); holdUntil = Date.now() + HOLD; return again(); }
+    var st = api.state(); if (st && st.end && !waiting && !st.done) check(); else draw();
   }
   function btn(a, label, cls, extra) { return '<button class="' + (cls || "btn") + '" data-a="' + a + '"' + (extra || "") + ">" + label + "</button>"; }
   function draw() {
@@ -375,9 +387,10 @@ function DartCamera(api) {
     if (!st) return close();
     h = [0, 1].map(function (j) { var on = !st.done && st.turn === j; return '<div class="cam-pl' + (on ? " on" : "") + '"><span>' + api.esc(st.names[j]) + " · " + st.legs[j] + "</span><b>" + (st.rest[j] - (on && !st.bust ? st.sum : 0)) + "</b></div>"; }).join("");
     $("cam-top").innerHTML = h + (api.canSpeak ? btn("voice", api.voiceOn() ? "🔊" : "🔇", "x", ' aria-label="Punkte ansagen" aria-pressed="' + api.voiceOn() + '"') : "") + btn("close", "✕", "x", ' aria-label="Kamera schließen"');
-    var m = '<div class="cam-msg' + (warn ? " warn" : "") + '" aria-live="polite">' + api.esc(st.done && mode === "run" ? st.note || "Spiel vorbei." : text) + "</div>";
-    if (mode === "error") h = m + '<div class="cam-row">' + btn("retry", "Nochmal versuchen") + btn("close", "Von Hand zählen", "btn primary") + "</div>";
+    var off = api.alert && mode === "run" ? api.alert() : "", m = '<div class="cam-msg' + (warn || off ? " warn" : "") + '" aria-live="polite">' + api.esc(off || (st.done && mode === "run" ? st.note || "Spiel vorbei." : text)) + "</div>";
+    if (mode === "error") h = m + '<div class="cam-row">' + btn("retry", "Nochmal versuchen") + btn("close", api.remote ? "Schließen" : "Von Hand zählen", "btn primary") + "</div>";
     else if (mode === "calib") h = m + '<div class="cam-row">' + btn("snap", "Neu suchen") + btn("turn", "Drehen", "btn", G ? "" : " disabled") + (hasLight() ? btn("light", light ? "Licht aus" : "Licht an", "btn", ' aria-pressed="' + light + '"') : "") + btn("run", "Los geht's", "btn primary", G ? "" : " disabled") + "</div>";
+    else if (mode === "run" && st.done && api.remote) h = m;
     else if (mode === "run" && st.done) h = m + '<div class="cam-row">' + btn("back", "Rückgängig") + btn("close", "Weiter", "btn primary") + "</div>";
     else if (mode === "run" && pick >= 0) {
       h = '<div class="cam-mods">' + [[1, "Single"], [2, "Double"], [3, "Triple"]].map(function (x) { return btn("mod", x[1], "", ' data-m="' + x[0] + '" aria-pressed="' + (pickM === x[0]) + '"'); }).join("") + '</div><div class="cam-pad">';
@@ -385,11 +398,13 @@ function DartCamera(api) {
       h += btn("num", pickM === 2 ? "Bull" : "25", "", ' data-n="25"' + (pickM === 3 ? " disabled" : "")) + btn("num", "0", "", ' data-n="0"') + btn("del", "Löschen", "wide", st.darts[pick] ? "" : " disabled") + btn("cancel", "Abbruch", "wide") + "</div>";
     } else if (mode === "run") {
       h = m + '<div class="cam-darts">';
-      for (i = 0; i < 3; i++) { var d = st.darts[i]; h += btn("slot", d ? api.label(d) + (d.u ? "<small>unsicher</small>" : "") : "Dart " + (i + 1), "cam-slot" + (d ? " f" : "") + (d && d.u ? " u" : ""), ' data-i="' + i + '" aria-label="Dart ' + (i + 1) + ' ändern"'); }
-      h += '<span class="sum">' + (st.bust ? "Bust" : st.sum) + '</span></div><div class="cam-row">' + btn("back", "Zurück") + btn("calib", "Ausrichten") + (hasLight() ? btn("light", light ? "Licht aus" : "Licht an", "btn", ' aria-pressed="' + light + '"') : "") + btn("next", "Fertig", "btn primary") + "</div>";
+      for (i = 0; i < 3; i++) { var d = st.darts[i]; h += api.remote ? '<span class="cam-slot' + (d ? " f" : "") + '">' + (d ? api.label(d) : "Dart " + (i + 1)) + "</span>" : btn("slot", d ? api.label(d) + (d.u ? "<small>unsicher</small>" : "") : "Dart " + (i + 1), "cam-slot" + (d ? " f" : "") + (d && d.u ? " u" : ""), ' data-i="' + i + '" aria-label="Dart ' + (i + 1) + ' ändern"'); }
+      h += '<span class="sum">' + (st.bust ? "Bust" : st.sum) + '</span></div><div class="cam-row">' + (api.remote ? "" : btn("back", "Zurück")) + btn("calib", "Ausrichten") + (hasLight() ? btn("light", light ? "Licht aus" : "Licht an", "btn", ' aria-pressed="' + light + '"') : "") + (api.remote ? btn("close", "Beenden") : btn("next", "Fertig", "btn primary")) + "</div>";
     } else h = m + '<div class="cam-row">' + btn("close", "Abbrechen") + "</div>";
     if (rounds.length && ((mode === "run" && pick < 0) || mode === "calib")) h += '<button class="cam-link" data-a="share">Testbilder an Claude schicken (' + rounds.length + (rounds.length === 1 ? " Runde)" : " Runden)") + "</button>";
     $("cam-bot").innerHTML = h; layout();
   }
-  return { open: open, close: close, draw: draw, isOpen: function () { return !!root; }, debug: function () { return { mode: mode, quality: quality, G: G, text: text, dots: dots, waiting: waiting, empty: !!empty, pts: pts, vw: vw, vh: vh }; } };
+  // Kurzer Stand für die Anzeige auf dem anderen Gerät
+  function status() { return { run: mode === "run", ready: mode === "run" && !!empty && !marks.length && text !== WAIT && !held, msg: text, warn: warn }; }
+  return { open: open, close: close, draw: draw, sync: sync, status: status, isOpen: function () { return !!root; }, debug: function () { return { mode: mode, quality: quality, G: G, text: text, dots: dots, waiting: waiting, empty: !!empty, pts: pts, vw: vw, vh: vh }; } };
 }

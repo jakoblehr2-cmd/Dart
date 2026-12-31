@@ -319,6 +319,7 @@ select, .txt { border: 1px solid var(--line); background: var(--bg); border-radi
 .cam-link { display: block; margin: 8px auto 0; padding: 6px 10px; border: 0; background: none; color: #b3beb4; font-size: .85rem; text-decoration: underline; }
 .cam-darts { display: flex; align-items: center; margin-bottom: 8px; }
 .cam-slot { flex: 1; min-width: 0; min-height: 54px; margin-right: 6px; border: 1px dashed #4a564c; border-radius: 10px; background: transparent; color: #97a399; font-family: var(--font-display); font-size: 1.1rem; }
+span.cam-slot { display: flex; align-items: center; justify-content: center; }
 .cam-slot.f { border-style: solid; background: #1b221d; color: #fff; font-size: 1.6rem; line-height: 1; }
 .cam-slot.u { border-color: #ffc83c; }
 .cam-slot small { display: block; font-family: var(--font-body); font-size: .7rem; color: #ffc83c; }
@@ -349,6 +350,58 @@ select, .txt { border: 1px solid var(--line); background: var(--bg); border-radi
   .pad { grid-auto-rows: minmax(34px, 1fr); grid-gap: 5px; gap: 5px; }
   .pad button { font-size: 1.2rem; }
 }
+
+/* Ansager wählen */
+.vp { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 20; background: rgba(0,0,0,.6); display: flex; align-items: center; justify-content: center; padding: 16px; overflow-y: auto; }
+.vp-in { width: 100%; max-width: 380px; margin: auto; background: var(--bg); border-radius: 16px; padding: 16px; }
+.vp-b { display: block; width: 100%; margin-top: 8px; text-align: left; padding: 10px 14px; border: 2px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); font: inherit; }
+.vp-b b { display: block; } .vp-b span { color: var(--muted); font-size: .85rem; }
+.vp-b[aria-pressed="true"] { border-color: var(--red); }
+.vp .hint { margin: 10px 0 0; }
+
+/* Große Anzeige für ein eigenes Gerät (Tablet, Laptop, Fernseher), gefilmt wird mit anderen Handys */
+.bd-in { display: flex; flex-direction: column; width: 100%; max-width: 1500px; margin: 0 auto; min-height: 0; }
+.bd-in > * { flex: none; margin-bottom: 1.4vh; }
+.bd-in > *:last-child { margin-bottom: 0; }
+.bd-head { display: flex; align-items: center; }
+.bd-head .eyebrow { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bd-head > * + * { margin-left: 8px; }
+.bd-cams { display: flex; min-width: 0; overflow: hidden; margin-right: 6px; }
+.chip { font-size: .85rem; padding: 4px 10px; border-radius: 99px; border: 1px solid var(--line); margin-left: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.chip.ok { border-color: var(--green); color: var(--green); } .chip.bad { border-color: var(--red); color: var(--red); }
+.bd-in > .bd-main { flex: 1 1 auto; display: flex; min-height: 0; }
+.bd-duel { flex: 1; min-width: 0; display: flex; }
+.bd-pl { flex: 1; min-width: 0; margin-right: 1.4vw; padding: 1.5vh 1.6vw; border: 3px solid var(--line); border-radius: 18px; background: var(--surface); display: flex; flex-direction: column; justify-content: center; }
+.bd-pl.on { border-color: var(--red); }
+.bd-who { display: flex; align-items: center; font-weight: 700; font-size: 3.6vh; }
+.bd-who > span:first-of-type { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bd-who .av { margin-right: 8px; }
+.bd-rest { font-family: var(--font-display); font-size: 27vh; font-size: min(27vh, 15vw); line-height: 1; font-variant-numeric: tabular-nums; }
+.bd-co { font-family: var(--font-display); font-size: 5.5vh; line-height: 1.1; color: var(--green); }
+.bd-sm { color: var(--muted); font-size: 2.4vh; font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bd-map { flex: none; width: 48vh; width: min(48vh, 30vw); display: flex; align-items: center; } .bd-map svg { width: 100%; height: auto; display: block; }
+.bd-visit { display: flex; align-items: stretch; }
+.bd-slot { flex: 1; min-width: 0; min-height: 11vh; margin-right: 1.2vw; border: 2px dashed var(--line); border-radius: 14px; background: transparent; color: var(--muted); font-family: var(--font-display); font-size: 3.4vh; }
+.bd-slot.f { border-style: solid; background: var(--surface); color: var(--ink); font-size: 6.5vh; line-height: 1; }
+.bd-slot.u { border-color: #d99a00; } .bd-slot small { display: block; font-family: var(--font-body); font-size: .8rem; color: #b37d00; }
+.bd-sum { flex: none; min-width: 2.2em; text-align: right; align-self: center; font-family: var(--font-display); font-size: 9vh; line-height: 1; font-variant-numeric: tabular-nums; }
+.bd-foot { display: flex; } .bd-foot .btn { flex: 1; } .bd-foot .btn + .btn { margin-left: 10px; }
+.bd-pad .mods { margin-bottom: 8px; } .bd-pad .pad { grid-template-columns: repeat(8, 1fr); } .bd-pad .pad button { font-size: 1.2rem; min-height: 40px; }
+.bd-pad #bd-del, .bd-pad #bd-no { font-size: .85rem; padding: 0; }
+.bd-in > .bd-join { flex: 1 1 auto; display: flex; align-items: center; justify-content: center; }
+.bd-join .qrbox { flex: none; width: 60vh; width: min(60vh, 42vw); max-width: none; margin: 0 4vw 0 0; } .bd-join .qrbox svg { width: 100%; height: auto; max-width: none; max-height: none; display: block; }
+.bd-how { max-width: 420px; } .bd-how ol { padding-left: 1.2em; } .bd-how li { margin: .5em 0; }
+@media (orientation: portrait) {
+  .bd-head { flex-wrap: wrap; } .bd-cams { order: 9; flex-basis: 100%; margin: 6px 0 0 -6px; }
+  .bd-in > .bd-main { display: block; flex: none; }
+  .bd-pl { padding: 10px 12px; } .bd-pl:last-child { margin-right: 0; }
+  .bd-who { font-size: 1.1rem; } .bd-rest { font-size: 20vw; } .bd-co { font-size: 1.4rem; } .bd-sm { font-size: .85rem; }
+  .bd-map { width: min(72vw, 36vh); margin: 1.4vh auto 0; }
+  .bd-slot { min-height: 64px; font-size: 1.2rem; } .bd-slot.f { font-size: 2rem; } .bd-sum { font-size: 2.8rem; }
+  .bd-pad .pad { grid-template-columns: repeat(6, 1fr); }
+  .bd-in > .bd-join { display: block; } .bd-join .qrbox { width: min(74vw, 40vh); margin: 0 auto 16px; } .bd-how { margin: 0 auto; }
+}
+.camstart { text-align: center; } .camstart .mini { width: 110px; height: 110px; margin: 0 auto; }
 
 /* Ältere Safari-Versionen (vor iOS 14.5) kennen gap in Flex-Layouts nicht; app.js setzt dann .no-flexgap */
 .no-flexgap .wrap > * + * { margin-top: 24px; }
@@ -397,5 +450,7 @@ select, .txt { border: 1px solid var(--line); background: var(--bg); border-radi
 
 <script type="application/json" id="shared">null</script>
 <script src="vision.js"></script>
+<script src="qrcode.js"></script>
+<script src="net.js"></script>
 <script src="camera.js"></script>
 <script src="app.js"></script>

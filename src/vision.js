@@ -538,7 +538,8 @@ var DartVision = (function () {
     }).sort(function (a, b) { return b[0] - a[0]; });
     var win = top[0], second = null;
     for (i = 1; i < top.length && !second; i++) if (Math.abs(top[i][1] - win[1]) + Math.abs(top[i][2] - win[2]) > 8) second = top[i];
-    return { x: win[1], y: win[2], a: win[3], b: win[4], L: win[5], v: win[0], lead: second ? win[0] - second[0] : 99 };
+    return { x: win[1], y: win[2], a: win[3], b: win[4], L: win[5], v: win[0], lead: second ? win[0] - second[0] : 99,
+      alt: top.filter(function (t) { return t !== win && t[0] > MINV && t[0] > win[0] * .4; }).slice(0, 5).map(function (t) { return { x: t[1], y: t[2], a: t[3], b: t[4], L: t[5], v: t[0], lead: 0 }; }) };
   }
   // Das Modell liegt grob richtig. Jetzt die Achse im Bild genau anlegen und darauf so weit nach
   // vorn laufen, wie es sich lohnt: veränderte Pixel zählen dafür, unveränderte dagegen.
@@ -568,7 +569,7 @@ var DartVision = (function () {
     if (best.end < 5 * px) return f;
     // Der weichgezeichnete Fleck ragt etwa einen Pixel über die Spitze hinaus
     var p = apply(G.inv, best.x + ox - Math.cos(base + best.da), best.y + oy - Math.sin(base + best.da));
-    f.x = p[0]; f.y = p[1]; return f;
+    f.x = p[0]; f.y = p[1]; f.dir = [-Math.cos(base + best.da), -Math.sin(base + best.da)]; return f;
   }
   // Erklärte Pixel eines Darts streichen, damit ein zweiter Dart im selben Bild gefunden werden kann
   function erase(D, G, f) {
@@ -580,21 +581,54 @@ var DartVision = (function () {
   // Ein zweiter Dart im selben Bild ist selten; Reste des ersten (Flight, Schatten) erreichen bis etwa 33
   var SECOND = 36;
   var MINV = 9; // so viel Übereinstimmung braucht es, damit etwas als Dart zählt
+  // Spitze und Richtung, in der der Dart im Bild liegt, beides in der Brettebene
+  function along(G, f) {
+    var t = lift(G.H, G.P, f.x, f.y, 0), u = lift(G.H, G.P, f.x + f.a * 85, f.y + f.b * 85, 85), dx = u[0] - t[0], dy = u[1] - t[1];
+    if (f.dir) { dx = f.dir[0]; dy = f.dir[1]; }
+    var l = Math.sqrt(dx * dx + dy * dy) || 1, p = apply(G.inv, t[0] + dx / l, t[1] + dy / l); dx = p[0] - f.x; dy = p[1] - f.y; l = Math.sqrt(dx * dx + dy * dy) || 1;
+    return { x: f.x, y: f.y, v: f.v, ux: dx / l, uy: dy / l };
+  }
   // ref/cur: Ausschnitt G.box vor und nach dem Wurf; max = höchstens so viele neue Darts
   function detect(ref, cur, G, max) {
     var D = difference(ref, cur, G.box.w, G.box.h), out = [];
     while (out.length < (max || 1)) {
       var f = findDart(D, G); if (!f || f.v < (out.length ? SECOND : MINV)) { if (!out.length) D.best = f; break; }
-      f = sharpen(D, G, f);
+      var alt = f.alt.map(function (q) { return sharpen(D, G, q); }).map(function (q) { return along(G, q); });
+      f = sharpen(D, G, f); var dir = along(G, f);
       var sc = score(f.x, f.y), p = apply(G.H, f.x, f.y);
-      out.push({ m: sc.m, n: sc.n, edge: sc.edge, x: f.x, y: f.y, px: p[0], py: p[1], a: f.a, b: f.b, L: f.L, v: f.v, lead: f.lead, sure: G.tilt > 15 && f.v > 16 && f.lead > 1.5 && sc.edge > 2 });
+      out.push({ m: sc.m, n: sc.n, edge: sc.edge, x: f.x, y: f.y, px: p[0], py: p[1], a: f.a, b: f.b, L: f.L, v: f.v, lead: f.lead, alt: alt, ux: dir.ux, uy: dir.uy, sure: G.tilt > 15 && f.v > 16 && f.lead > 1.5 && sc.edge > 2 });
       if (out.length < (max || 1)) erase(D, G, f);
     }
     return { darts: out, changed: D.strong / (G.px * G.px), best: D.best };
   }
 
+  // ---------- Zwei Kameras ----------
+  // Jede Kamera nennt ihre besten Vermutungen (Brett-mm). Von der Seite ist oft unklar, welches Ende die Spitze
+  // ist, aber nur an der echten Stelle treffen sich beide Blickwinkel.
+  // Quer zum Dart misst eine Kamera auf etwa 1 mm genau, längs (wo hört die Spitze auf?) viel gröber.
+  // Deshalb zählt vor allem, wo sich die beiden Dartlinien kreuzen.
+  function cost(o, x, y) {
+    var ex = x - o.x, ey = y - o.y, l = ex * o.ux + ey * o.uy, q = -ex * o.uy + ey * o.ux;
+    return Math.min(14, q * q / 2.6) + 2 * Math.log(1 + l * l / 9);
+  }
+  function fuse(a, b) {
+    var A = [a].concat(a.alt || []), B = [b].concat(b.alt || []), best = null;
+    A.forEach(function (p) { B.forEach(function (q) {
+      var c = [[p.x, p.y], [q.x, q.y], [(p.x + q.x) / 2, (p.y + q.y) / 2]], det = p.ux * q.uy - p.uy * q.ux, m = null;
+      if (Math.abs(det) > .3) { var t = ((q.x - p.x) * q.uy - (q.y - p.y) * q.ux) / det; if (Math.abs(t) < 80) c.push([p.x + p.ux * t, p.y + p.uy * t]); }
+      function test(x, y) { var k = cost(p, x, y) + cost(q, x, y); if (!m || k < m.k) { m = { k: k, x: x, y: y }; return true; } return false; }
+      c.forEach(function (z) { test(z[0], z[1]); });
+      for (var h = 2; h > .1;) { var X = m.x, Y = m.y; if (!(test(X + h, Y) | test(X - h, Y) | test(X, Y + h) | test(X, Y - h))) h /= 2; }
+      var s = p.v / a.v + q.v / b.v - .06 * m.k;
+      if (!best || s > best.s) best = { s: s, k: m.k, x: m.x, y: m.y };
+    }); });
+    if (best.k > 14) { var w = a.v * Math.min(3, 1 + a.lead) >= b.v * Math.min(3, 1 + b.lead) ? a : b; return result(w.x, w.y, false, best.k); }
+    return result(best.x, best.y, best.k < 5, best.k);
+  }
+  function result(x, y, agree, k) { var s = score(x, y); return { x: x, y: y, m: s.m, n: s.n, edge: s.edge, sure: agree && s.edge > 1.2, agree: agree, k: k }; }
+
   return { ORDER: ORDER, R: R, ANCHORS: ANCHORS, homography: homography, apply: apply, invert: invert, score: score,
            refine: refine, locate: locate, mul: mul, tracker: tracker, warp: warp, tiles: tiles, chroma: chroma, fit: fit, blur: blur,
-           pose: pose, lift: lift, setup: setup, difference: difference, judge: judge, detect: detect };
+           pose: pose, lift: lift, setup: setup, difference: difference, judge: judge, detect: detect, fuse: fuse };
 })();
 if (typeof module !== "undefined") module.exports = DartVision;

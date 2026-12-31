@@ -972,7 +972,7 @@
   }
   function closeBoard() {
     if (!board) return;
-    clearInterval(beat); hub.stop(); net.close(); hub = net = null; board = null; chips = ""; if (awake) try { awake.release(); } catch (e) {} awake = null;
+    clearInterval(beat); hub.stop(); net.close(); hub = net = null; board = null; chips = ""; flights = []; leaving = null; if (awake) try { awake.release(); } catch (e) {} awake = null;
   }
   function bump() { byHand = false; bySeen = 0; boardPick = -1; if (hub) hub.next(); }
   // Gemeldete Darts übernehmen. Nach einer Korrektur von Hand kommen nur noch neue dazu.
@@ -998,6 +998,53 @@
     var n = hub.cams().length, h = camChips(); if (n !== boardN) { if (n > boardN) boardQR = false; boardN = n; chips = h; return render(); }
     if (h !== chips) { chips = h; var el = document.getElementById("bd-cams"); if (el) el.innerHTML = h; }
   }
+  // Wohin auf der Scheibe (SVG-Einheiten, Doppelring außen = 100)? Von Hand Eingetipptes hat keine Stelle: Mitte des Feldes.
+  function dartSpot(d, i) {
+    var x, y, r, a;
+    if (d.x != null) {
+      x = d.x / 1.7; y = d.y / 1.7; r = Math.sqrt(x * x + y * y);
+      if (r > 116) { x *= 116 / r; y *= 116 / r; }
+      return [x, y];
+    }
+    r = d.n === 0 ? 113 : d.n === 25 ? (d.m === 2 ? 0 : 6.5) : d.m === 3 ? 60.5 : d.m === 2 ? 97.5 : 79;
+    // Mehrere im selben Feld nebeneinander statt übereinander
+    a = (d.n && d.n < 25 ? BOARD_NUMS.indexOf(d.n) * 18 : d.n ? 0 : 27) + (d.n === 25 ? i * 120 : (i - 1) * 4); a *= Math.PI / 180;
+    return [r * Math.sin(a) + (r ? 0 : (i - 1) * 1.2), -r * Math.cos(a)];
+  }
+  function dartField(d) {
+    if (!d.n) return "";
+    if (d.n === 25) return d.m === 2 ? '<circle r="3.7"' : '<circle r="9.4"';
+    var a = BOARD_NUMS.indexOf(d.n) * 18 - 99, r = d.m === 3 ? [58, 63] : d.m === 2 ? [95, 100] : d.x != null && d.x * d.x + d.y * d.y < 99 * 99 ? [9.4, 58] : [63, 95];
+    return '<path d="' + sector(r[0], r[1], a, a + 18) + '"';
+  }
+  // Darts fliegen in ihr Feld. render() baut alles neu auf, deshalb merkt sich „flights“, wann jeder Dart losflog;
+  // die negative Verzögerung setzt die Animation genau dort fort, wo sie war.
+  var flights = [], leaving = null;
+  function flyDarts(L) {
+    var now = Date.now(), glow = "", out = "";
+    if (!L.darts.length && flights.length) leaving = { t: now, darts: flights.map(function (f) { return f.d; }) };
+    flights.length = Math.min(flights.length, L.darts.length);
+    L.darts.forEach(function (d, i) {
+      var f = flights[i], k = d.m + "x" + d.n;
+      // Neuer Dart oder später korrigiert: (nochmal) fliegen. Eine schnelle Korrektur der zweiten Kamera lenkt nur um.
+      if (!f || (f.k !== k && now - f.t > 450)) f = flights[i] = { t: Math.max(now, i && flights[i - 1].t + 250) };
+      f.k = k; f.d = d;
+      var delay = ";-webkit-animation-delay:" + (f.t - now) + "ms;animation-delay:" + (f.t - now) + 'ms"', w = dartField(d);
+      if (w) glow += w + ' class="fd-glow" style="' + delay.slice(1) + "/>";
+      out += dartPic(d, i, "fd-fly", delay.slice(1));
+    });
+    if (L.darts.length || (leaving && now - leaving.t > 700)) leaving = null;
+    if (leaving) leaving.darts.forEach(function (d, i) { out += dartPic(d, i, "fd-out", "animation-delay:" + (leaving.t - now) + 'ms"'); });
+    return '<g class="fd">' + glow + out + "</g>";
+  }
+  // Pfeil mit der Spitze im Nullpunkt, Flight nach rechts unten
+  function dartPic(d, i, cls, delay) {
+    var p = dartSpot(d, i);
+    return '<g transform="translate(' + p[0].toFixed(1) + " " + p[1].toFixed(1) + ')"><g class="fd-sh ' + cls + '-sh" style="' + delay + '><path d="M0 0L37 30" stroke="#000" stroke-width="4.5" stroke-linecap="round"/></g><g class="' + cls + '" style="' + delay + '><g transform="scale(1.25)"><g transform="rotate(56)">' +
+      '<path d="M0 0L9 -.7V.7Z" fill="#e8e8e8"/><rect x="8" y="-2" width="15" height="4" rx="1.6" fill="#c9a24a" stroke="#4d3a10" stroke-width=".6"/><path d="M11 -2V2M14 -2V2M17 -2V2M20 -2V2" stroke="#4d3a10" stroke-width=".7"/><rect x="23" y="-1.1" width="10" height="2.2" fill="#222"/>' +
+      '<path d="M30 0L36 -7H47L44 0L47 7H36Z" fill="#d0232f" stroke="#fff" stroke-width=".9"/></g>' +
+      '<circle cx="22.4" cy="33.2" r="6" fill="' + (d.u ? "#ffc83c" : "#5aff96") + '" stroke="#000" stroke-width="1"/><text x="22.4" y="33.4" font-size="9" font-weight="700" text-anchor="middle" dominant-baseline="central" font-family="sans-serif">' + (i + 1) + "</text></g></g></g>";
+  }
   function renderBoard(L, title, T) {
     var n = hub.cams().length, sum = visitSum(L), dbl = lDouble(L), h, i;
     h = '<div class="ov bd" role="dialog" aria-modal="true" aria-label="Anzeige"><div class="bd-in"><div class="bd-head"><div class="eyebrow">' + title + " · " + esc(L.mode) + " · First to " + L.firstTo + '</div><div class="bd-cams" id="bd-cams">' + (chips = camChips()) + "</div>" +
@@ -1011,11 +1058,8 @@
     h += '<div class="bd-main"><div class="bd-duel">' + [0, 1].map(function (i) {
       var st = L.stats[i], on = !L.done && L.turn === i, rest = L.rest[i] - (on && !verdict(L).bust ? sum : 0), co = L.done ? null : checkout(rest, on ? 3 - L.darts.length : 3, dbl), dots = "";
       for (var k = 0; k < L.firstTo; k++) dots += '<i class="' + (k < L.legs[i] ? "f" : "") + '"></i>';
-      return '<div class="bd-pl' + (on ? " on" : "") + '"><div class="bd-who">' + (L.kind === "match" ? av(i ? L.b : L.a) : "") + "<span>" + esc(L.names[i]) + '</span><span class="dots" aria-label="' + L.legs[i] + legWord(L.legs[i]) + '">' + dots + '</span></div><div class="bd-rest">' + rest + '</div><div class="bd-co">' + (co ? co.map(function (d) { return d.m === 1 && d.n !== 25 ? "S" + d.n : dLabel(d); }).join(" ") : "&nbsp;") + '</div><div class="bd-sm">Ø ' + (st.visits ? (st.pts / st.visits).toFixed(1) : "–") + (L.last[i] ? " · " + esc(L.last[i]) : "") + "</div></div>";
-    }).join("") + '</div><div class="bd-map">' + BOARD_SVG.replace("</svg>", L.darts.map(function (d, i) {
-      if (d.x == null) return ""; var x = (d.x / 1.7).toFixed(1), y = (d.y / 1.7).toFixed(1);
-      return '<circle cx="' + x + '" cy="' + y + '" r="6" fill="' + (d.u ? "#ffc83c" : "#5aff96") + '" stroke="#000" stroke-width="1.5"/><text x="' + x + '" y="' + y + '" font-size="9" font-weight="700" text-anchor="middle" dominant-baseline="central" font-family="sans-serif">' + (i + 1) + "</text>";
-    }).join("") + "</svg>") + "</div></div>";
+      return '<div class="bd-pl' + (on ? " on" : "") + '"><div class="bd-who">' + (L.kind === "match" ? av(i ? L.b : L.a) : "") + '<span class="nm">' + esc(L.names[i]) + '</span><span class="dots" aria-label="' + L.legs[i] + legWord(L.legs[i]) + '">' + dots + '</span></div><div class="bd-rest">' + rest + '</div><div class="bd-co">' + (co ? co.map(function (d) { return d.m === 1 && d.n !== 25 ? "S" + d.n : dLabel(d); }).join(" ") : "&nbsp;") + '</div><div class="bd-sm">Ø ' + (st.visits ? (st.pts / st.visits).toFixed(1) : "–") + (L.last[i] ? " · " + esc(L.last[i]) : "") + "</div></div>";
+    }).join("") + '</div><div class="bd-map">' + BOARD_SVG.replace("</svg>", flyDarts(L) + "</svg>") + "</div></div>";
     if (L.done) {
       var wi = L.legs[0] > L.legs[1] ? 0 : 1, nx = L.kind === "single" ? null : T.all.filter(function (x) { return x.playable; })[0];
       h += '<div class="wonbox"><span class="eyebrow">Sieger</span><strong>' + esc(L.names[wi]) + "</strong><span>" + L.legs[wi] + ":" + L.legs[1 - wi] + " gegen " + esc(L.names[1 - wi]) + '</span></div><div class="bd-foot"><button class="btn" id="c-back">Rückgängig</button>' +

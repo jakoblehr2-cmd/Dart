@@ -133,7 +133,7 @@ function DartHub(api) {
     var list = !src.length ? [] : src.length === 1 ? of(src[0]).slice(0, 3) : merge(of(src[0]), of(src[1]));
     list = list.map(function (d) {
       var alone = d.agree === undefined && run.length > 1 && t - d.at > 2500;
-      return { m: +d.m || 1, n: +d.n || 0, u: d.sure && !alone ? 0 : 1, x: Math.round(d.x), y: Math.round(d.y) };
+      return { m: +d.m || 1, n: +d.n || 0, u: d.sure && !alone ? 0 : 1, x: Math.round(d.x * 10) / 10, y: Math.round(d.y * 10) / 10 };
     });
     if (st.done) return;
     var s = JSON.stringify(list); if (s !== shown) { shown = s; api.show(list); st = api.state(); }

@@ -385,7 +385,7 @@ function DartCamera(api) {
     if (!root) return;
     var st = api.state(), h = "", i;
     if (!st) return close();
-    h = [0, 1].map(function (j) { var on = !st.done && st.turn === j; return '<div class="cam-pl' + (on ? " on" : "") + '"><span>' + api.esc(st.names[j]) + " · " + st.legs[j] + "</span><b>" + (st.rest[j] - (on && !st.bust ? st.sum : 0)) + "</b></div>"; }).join("");
+    h = [0, 1].map(function (j) { var on = !st.done && st.turn === j, f = !st.done && st.fin && st.fin[j]; return '<div class="cam-pl' + (on ? " on" : "") + '"><span>' + api.esc(st.names[j]) + " · " + st.legs[j] + "</span><b>" + (st.rest[j] - (on && !st.bust ? st.sum : 0)) + "</b>" + "<i>" + (f ? api.esc(f.main) : "&nbsp;") + "</i></div>"; }).join("");
     $("cam-top").innerHTML = h + (api.canSpeak ? btn("voice", api.voiceOn() ? "🔊" : "🔇", "x", ' aria-label="Punkte ansagen" aria-pressed="' + api.voiceOn() + '"') : "") + btn("close", "✕", "x", ' aria-label="Kamera schließen"');
     var off = api.alert && mode === "run" ? api.alert() : "", m = '<div class="cam-msg' + (warn || off ? " warn" : "") + '" aria-live="polite">' + api.esc(off || (st.done && mode === "run" ? st.note || "Spiel vorbei." : text)) + "</div>";
     if (mode === "error") h = m + '<div class="cam-row">' + btn("retry", "Nochmal versuchen") + btn("close", api.remote ? "Schließen" : "Von Hand zählen", "btn primary") + "</div>";

@@ -675,27 +675,23 @@
   function dVal(d) { return d.m * d.n; }
   function dLabel(d) { return d.n === 0 ? "0" : d.n === 25 ? (d.m === 2 ? "Bull" : "25") : (d.m === 3 ? "T" : d.m === 2 ? "D" : "") + d.n; }
   function range(a, b) { var o = []; for (var i = a; i >= b; i--) o.push(i); return o; }
-  var FIN_D = [20, 16, 18, 12, 10, 8, 19, 17, 15, 14, 13, 11, 9, 7, 6, 5, 4, 3, 2, 1, 25].map(function (n) { return { m: 2, n: n }; });
-  var ALL = range(20, 1).map(function (n) { return { m: 3, n: n }; }).concat([{ m: 2, n: 25 }, { m: 1, n: 25 }],
-    range(20, 1).map(function (n) { return { m: 1, n: n }; }), range(20, 1).map(function (n) { return { m: 2, n: n }; }));
-  var SETUP = ALL.filter(function (d) { return d.m !== 2 || d.n === 25; });
-  function oneDart(v) {
-    if (v <= 0) return null;
-    if (v <= 20 || v === 25) return { m: 1, n: v };
-    if (v % 3 === 0 && v / 3 <= 20) return { m: 3, n: v / 3 };
-    if (v % 2 === 0 && (v / 2 <= 20 || v === 50)) return { m: 2, n: v / 2 };
-    return null;
+  // Leichteste Wege zum Finish, vorab ausgerechnet (tools/finish.js): bis zu drei pro Rest, der leichteste zuerst
+  function finishes(rest, left, dbl) {
+    var l = left > 0 && rest > 0 ? (DART_FINISH[dbl ? 0 : 1][left - 1] || "").split(",")[rest] : "";
+    return l ? l.split("-").map(function (w) {
+      return w.split("").map(function (c) { var i = FIN_CH.indexOf(c); return i > 59 ? { m: i - 59, n: 25 } : { m: Math.floor(i / 20) + 1, n: i % 20 + 1 }; });
+    }) : [];
   }
-  // Kürzester Checkout mit bevorzugten Doppeln (D20, D16, D18 …); bei Single Out darf jeder Dart beenden.
-  function checkout(rest, left, dbl) {
-    if (rest <= 0 || left <= 0 || (dbl && rest === 1)) return null;
-    var fins = dbl ? FIN_D : ALL, i, j, v;
-    for (i = 0; i < fins.length; i++) if (dVal(fins[i]) === rest) return [fins[i]];
-    if (left >= 2) for (i = 0; i < fins.length; i++) { v = oneDart(rest - dVal(fins[i])); if (v) return [v, fins[i]]; }
-    if (left >= 3) for (i = 0; i < fins.length; i++) for (j = 0; j < SETUP.length; j++) {
-      v = oneDart(rest - dVal(fins[i]) - dVal(SETUP[j])); if (v) return [SETUP[j], v, fins[i]];
-    }
-    return null;
+  var FIN_CH = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+  function wayText(w) { return w.map(dLabel).join(" "); }
+  // Finish eines Spielers: der leichteste Weg groß, für den, der gerade wirft, darunter andere Möglichkeiten
+  function finishOf(L, i) {
+    var v = verdict(L), on = !L.done && L.turn === i, rest = L.rest[i] - (on && !v.bust ? visitSum(L) : 0);
+    var l = L.done || (on && v.end) ? [] : finishes(rest, on ? 3 - L.darts.length : 3, lDouble(L));
+    return { rest: rest, main: l.length ? wayText(l[0]) : "", more: on ? l.slice(1).map(wayText).join(" · ") : "", none: !l.length && !L.done && !(on && v.end) && rest > 0 && rest <= 180 };
+  }
+  function finishHtml(f) {
+    return (f.main || (f.none ? '<span class="no">kein Finish</span>' : "&nbsp;")) + '<small>' + (f.more ? "oder " + f.more : "&nbsp;") + "</small>";
   }
 
   // Ein Zähler für beides: Turnierspiel (kind "match", schreibt ins Turnier) oder Einzelspiel (kind "single").
@@ -934,7 +930,7 @@
     voiceOn: function () { return voice; }, voice: toggleVoice,
     state: function () {
       var L = cur(); if (!L || !L.open) return null;
-      var v = verdict(L); return { names: L.names, legs: L.legs, rest: L.rest, turn: L.turn, done: L.done, darts: L.darts, sum: visitSum(L), end: !L.done && v.end, bust: v.bust, won: v.won, note: note && note.t };
+      var v = verdict(L); return { names: L.names, legs: L.legs, rest: L.rest, turn: L.turn, done: L.done, darts: L.darts, sum: visitSum(L), end: !L.done && v.end, bust: v.bust, won: v.won, note: note && note.t, fin: [0, 1].map(function (i) { var f = finishOf(L, i); return f.main && { main: f.main, more: f.more }; }) };
     },
     add: function (d) { var L = cur(); if (L.done || L.darts.length > 2) return; if (!L.darts.length) snapshot(L); L.darts.push(d); note = null; save(); render(); },
     set: function (i, d) { var L = cur(); if (L.done) return; if (!L.darts.length) snapshot(L); L.darts[i] = d; note = null; save(); render(); },
@@ -952,7 +948,7 @@
     return setInterval(function () { if (!net) return; var k = key(), t = Date.now(); if (k !== last || t - at > 2000) { last = k; at = t; net.send(make()); } }, 150);
   }
   function keepAwake() { try { if (navigator.wakeLock) navigator.wakeLock.request("screen").then(function (w) { awake = w; })["catch"](function () {}); } catch (e) {} }
-  function brief(L) { var v = verdict(L); return { names: L.names, legs: L.legs, rest: L.rest, turn: L.turn, done: L.done, darts: L.darts.map(function (d) { return { m: d.m, n: d.n }; }), sum: visitSum(L), end: !L.done && v.end, bust: v.bust, won: v.won, note: note && note.t }; }
+  function brief(L) { var v = verdict(L); return { names: L.names, legs: L.legs, rest: L.rest, turn: L.turn, done: L.done, darts: L.darts.map(function (d) { return { m: d.m, n: d.n }; }), sum: visitSum(L), end: !L.done && v.end, bust: v.bust, won: v.won, note: note && note.t, fin: [0, 1].map(function (i) { var f = finishOf(L, i); return f.main && { main: f.main, more: f.more }; }) }; }
 
   // Anzeige: hält den Spielstand, zeigt alles groß und wertet die Meldungen der Kameras aus
   function openBoard() {
@@ -1056,9 +1052,9 @@
       return h + "</div></div>" + renderVoice();
     }
     h += '<div class="bd-main"><div class="bd-duel">' + [0, 1].map(function (i) {
-      var st = L.stats[i], on = !L.done && L.turn === i, rest = L.rest[i] - (on && !verdict(L).bust ? sum : 0), co = L.done ? null : checkout(rest, on ? 3 - L.darts.length : 3, dbl), dots = "";
+      var st = L.stats[i], on = !L.done && L.turn === i, fin = finishOf(L, i), dots = "";
       for (var k = 0; k < L.firstTo; k++) dots += '<i class="' + (k < L.legs[i] ? "f" : "") + '"></i>';
-      return '<div class="bd-pl' + (on ? " on" : "") + '"><div class="bd-who">' + (L.kind === "match" ? av(i ? L.b : L.a) : "") + '<span class="nm">' + esc(L.names[i]) + '</span><span class="dots" aria-label="' + L.legs[i] + legWord(L.legs[i]) + '">' + dots + '</span></div><div class="bd-rest">' + rest + '</div><div class="bd-co">' + (co ? co.map(function (d) { return d.m === 1 && d.n !== 25 ? "S" + d.n : dLabel(d); }).join(" ") : "&nbsp;") + '</div><div class="bd-sm">Ø ' + (st.visits ? (st.pts / st.visits).toFixed(1) : "–") + (L.last[i] ? " · " + esc(L.last[i]) : "") + "</div></div>";
+      return '<div class="bd-pl' + (on ? " on" : "") + '"><div class="bd-who">' + (L.kind === "match" ? av(i ? L.b : L.a) : "") + '<span class="nm">' + esc(L.names[i]) + '</span><span class="dots" aria-label="' + L.legs[i] + legWord(L.legs[i]) + '">' + dots + '</span></div><div class="bd-rest">' + fin.rest + '</div><div class="bd-co">' + finishHtml(fin) + '</div><div class="bd-sm">Ø ' + (st.visits ? (st.pts / st.visits).toFixed(1) : "–") + (L.last[i] ? " · " + esc(L.last[i]) : "") + "</div></div>";
     }).join("") + '</div><div class="bd-map">' + BOARD_SVG.replace("</svg>", flyDarts(L) + "</svg>") + "</div></div>";
     if (L.done) {
       var wi = L.legs[0] > L.legs[1] ? 0 : 1, nx = L.kind === "single" ? null : T.all.filter(function (x) { return x.playable; })[0];
@@ -1106,7 +1102,7 @@
       truth: function () { var s = same(); return s && s.darts.length ? { darts: s.darts, fixed: s.darts.map(dLabel).join() !== R.mine.map(dLabel).join() } : null; },
       state: function () {
         var s = R.s, now = same(); if (!s) return { names: ["Anzeige", "wird gesucht"], legs: ["", ""], rest: [0, 0], turn: 0, done: true, darts: R.mine, sum: 0, note: "Warte auf die Anzeige …" };
-        return { names: s.names, legs: s.legs, rest: s.rest, turn: s.turn, done: s.done, darts: R.mine, sum: now ? now.sum : 0, end: !s.done && (R.mine.length > 2 || !!(now && now.end)), bust: !!(now && now.bust), won: !!(now && now.won), note: s.note };
+        return { names: s.names, legs: s.legs, rest: s.rest, turn: s.turn, done: s.done, darts: R.mine, sum: now ? now.sum : 0, end: !s.done && (R.mine.length > 2 || !!(now && now.end)), bust: !!(now && now.bust), won: !!(now && now.won), note: s.note, fin: s.fin };
       },
       add: function (d, f) { if (R.mine.length > 2) return; f.at = Date.now(); R.mine.push(f); },
       commit: function () { R.old = { v: R.v, d: R.mine }; R.v++; R.mine = []; }
@@ -1159,12 +1155,11 @@
     }
     h += '<div class="duel">' + [0, 1].map(function (i) {
       var st = L.stats[i], avg = st.visits ? (st.pts / st.visits).toFixed(1) : "–";
-      var on = !L.done && L.turn === i, rest = L.rest[i] - (on ? sum : 0);
-      var co = L.done ? null : checkout(rest, on ? 3 - L.darts.length : 3, dbl);
+      var on = !L.done && L.turn === i, rest = L.rest[i] - (on ? sum : 0), fin = finishOf(L, i);
       var dots = ""; for (var k = 0; k < L.firstTo; k++) dots += '<i class="' + (k < L.legs[i] ? "f" : "") + '"></i>';
       return '<div class="pl-card' + (on ? " on" : "") + '"><div class="sm"><span class="who">' + (L.kind === "match" ? av(i ? L.b : L.a) : "") + esc(L.names[i]) + '</span><span class="dots" aria-label="' + L.legs[i] + legWord(L.legs[i]) + '">' + dots + "</span></div>" +
         '<div class="rest">' + rest + "</div>" +
-        '<div class="co">' + (co ? co.map(function (d) { return d.m === 1 && d.n !== 25 ? "S" + d.n : dLabel(d); }).join(" ") : rest > 0 && rest <= 180 && !L.done ? '<span class="no">kein Finish</span>' : "&nbsp;") + "</div>" +
+        '<div class="co">' + finishHtml(fin) + "</div>" +
         '<div class="sm"><span>Ø ' + avg + "</span><span>" + (L.last[i] ? esc(L.last[i]) : "") + "</span></div></div>";
     }).join("") + "</div>";
     h += '<div class="msg' + (note && note.ok ? " ok" : "") + '" aria-live="polite">' + (note ? esc(note.t) : "") + "</div>";
